@@ -1,63 +1,114 @@
 ---
 title: "WiFi Pineapple cloner"
-sidebarTitle: "WiFi Pineapple cloner"
-description: "A descriptive abstract of a wireless security research project, with a defensive perspective for network owners."
+description: "Turn a cheap, OpenWrt-compatible router into a DIY WiFi Pineapple."
 ---
 
-## Abstract
+## Overview
 
-This research project looked at how a low-cost, OpenWrt-compatible home router can be repurposed with community firmware to behave like a commercial wireless security assessment appliance. The point of interest is accessibility: hardware that costs very little can run software once limited to dedicated devices, which affects how defenders should think about the wireless threat landscape.
+This project turns an old, inexpensive router into a homemade WiFi Pineapple by flashing OpenWrt and then the WiFi Pineapple cloner firmware.
 
 <Warning>
-  This is a research summary only. It contains no hardware build instructions, firmware files, configuration steps, or operating guidance. Wireless security testing is legal only on networks and devices you own or have explicit written permission to assess.
+  This project involves security techniques that can be dangerous and is not a toy. Understand the risks fully before using it. You are responsible for your own use: do not run any attack against networks or devices you do not own or have explicit permission to test.
 </Warning>
 
-## What the project explored
+## Hardware requirements
 
-- **Repurposed consumer hardware.** Routers that support OpenWrt can be reflashed with alternative firmware, which turns a generic access point into a more capable general-purpose Linux device.
-- **Community-maintained firmware.** Open-source projects package assessment tooling for devices other than the original commercial hardware.
-- **Storage and resource limits.** The router had limited internal storage. The project used a USB stick for additional space.
-- **Compatibility and risk.** Not every router supports custom firmware, and flashing carries a real risk of rendering a device unusable.
-
-## Defensive perspective
-
-The lesson for defenders is that rogue or look-alike wireless access points are cheap to create, so protections must not rely on users noticing a suspicious network name.
-
-<Columns cols={2}>
-  <Card title="Use strong authentication" icon="lock">
-    Prefer WPA3, or WPA2-Enterprise with certificate validation, so clients can verify the network they join.
-  </Card>
-  <Card title="Enable management frame protection" icon="shield-halved">
-    Protected management frames (802.11w) make forged deauthentication and disassociation frames far less effective.
-  </Card>
-  <Card title="Monitor the airspace" icon="wifi">
-    Wireless intrusion detection can flag unknown access points that broadcast your SSIDs or appear in unexpected places.
-  </Card>
-  <Card title="Protect traffic end to end" icon="key">
-    Use HTTPS, DNS over a secure transport, and a VPN on untrusted networks so a hostile access point sees little of value.
-  </Card>
-</Columns>
-
-### Guidance for users
-
-- Avoid auto-joining open networks, and remove saved networks you no longer use.
-- Treat captive portals that ask for unusual credentials with suspicion.
-- Do not ignore certificate warnings.
-- Keep device operating systems and router firmware up to date.
-
-### Guidance for network owners
-
-- Change default administrator credentials on routers and access points.
-- Segment guest and IoT devices from internal systems.
-- Disable features you do not use, such as WPS.
-- Keep an inventory of authorized access points so unknown ones stand out.
-
-## Takeaways
-
-Cheap, flexible hardware lowers the barrier for wireless assessment work, which is good for learning and authorized testing but also means the same capability is available to anyone. Defense depends on authenticated, encrypted connections and on monitoring, rather than on the obscurity of a network.
-
-## Related pages
-
-<Card title="Qubes OS" icon="shield" href="/research/qubes-os">
-  Another research note, focused on compartmentalizing work in isolated virtual machines.
+<Card title="Check compatibility first" icon="wifi" href="https://firmware-selector.openwrt.org/">
+  Use the OpenWrt firmware selector to confirm your router supports custom firmware and is not locked down.
 </Card>
+
+- **Router:** An OpenWrt-compatible model with unlocked firmware. This guide uses the **TP-Link Archer AC1750 v5**.
+- **USB stick:** 16 GB or larger, used to expand the router's storage.
+
+## Installation
+
+<Steps>
+  <Step title="Download OpenWrt 19.07.7">
+    Install OpenWrt **19.07.7**, the firmware version supported by the WiFi Pineapple cloner project.
+
+    [Download from the OpenWrt archive](https://archive.openwrt.org/releases/)
+  </Step>
+  <Step title="Find your router build">
+    Look up your router model and version and grab the **19.07.02** build for it.
+
+    [WiFi Pineapple cloner builds](https://gitlab.com/xchwarze/wifi-pineapple-cloner-builds)
+
+    ![Build selection](/images/image-10.png "Build selection")
+  </Step>
+  <Step title="Flash the OpenWrt firmware">
+    Depending on your router model and version, find the system upgrade option and upload the OpenWrt `.bin` firmware.
+
+    ![System upgrade](/images/image-11.png "System upgrade")
+  </Step>
+  <Step title="Flash the WiFi Pineapple firmware">
+    After uploading the OpenWrt `.bin` file, wait about 5-10 minutes. Then open the OpenWrt GUI at `192.168.1.1`.
+
+    <Note>
+      You will receive an IP address from the DHCP service running on OpenWrt.
+    </Note>
+
+    Go to **Backup / Flash Firmware** and upload the WiFi Pineapple firmware.
+
+    ![Flash WiFi Pineapple firmware](/images/image-12.png "Flash WiFi Pineapple firmware")
+  </Step>
+  <Step title="Open the WiFi Pineapple interface">
+    Wait about 5-10 minutes until the device issues a new IP address.
+
+    <Note>
+      Manage the router at [172.16.42.1:1471](http://172.16.42.1:1471/).
+    </Note>
+
+    Complete the default configuration based on your goals and setup.
+
+    ![WiFi Pineapple interface](/images/image-13.png "WiFi Pineapple interface")
+  </Step>
+  <Step title="Expand storage with the USB stick">
+    Connect to the WiFi Pineapple over SSH with your credentials, plug in the USB stick, and copy the whole overlay to it.
+
+    ```sh
+    # Install packages
+    opkg update
+    opkg install block-mount kmod-usb-storage kmod-fs-ext4 e2fsprogs
+    
+    # Check your USB partition. Change sda1 to match your stick's name.
+    block info
+    ls -l /dev/sda1
+    df -h
+    
+    # Mount /overlay to the USB stick
+    mkdir -p /mnt/usb
+    mount /dev/sda1 /mnt/usb
+    tar -C /overlay -cf - . | tar -C /mnt/usb -xf -
+    sync
+    umount /mnt/usb
+    
+    # Add the USB to the startup config
+    block detect > /etc/config/fstab
+    
+    # Open the file
+    vi /etc/config/fstab
+    ```
+
+    Update the mount section in `/etc/config/fstab`:
+
+    ```text
+    config mount
+            option target '/overlay'
+            option uuid 'YOUR-USB-PARTITION-UUID'
+            option fstype 'ext4'
+            option options 'rw,noatime'
+            option enabled '1'
+            option enabled_fsck '0'
+    ```
+
+    Reboot and verify that `/overlay` is backed by the USB partition and that its available space has increased:
+
+    ```sh
+    reboot
+    df -h
+    ```
+  </Step>
+  <Step title="Install modules and go">
+    Connect the device to the internet, open the **Modules** section, and install the modules you want. Have fun.
+  </Step>
+</Steps>

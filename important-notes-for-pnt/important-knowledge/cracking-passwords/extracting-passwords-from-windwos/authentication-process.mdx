@@ -1,0 +1,16 @@
+---
+title: "Authentication process "
+---
+
+# Introduction
+
+The authentication between the Windows operating system and the user has many steps. Moreover,this page will explain the Windows authentication process in a straightforward way.
+
+1. Logon screen
+2. lsass is a service that manages the authentication process
+   - lsass checks if the current computer is joined to a domain or not.
+   - And then it encrypts the password
+   - lsass compares it with SAM
+3. If the authentication is successful, lsass sends a notification to create the Windows desktop environment.
+
+![Auth Process1](/images/Auth_process1-1.png "Auth Process1")

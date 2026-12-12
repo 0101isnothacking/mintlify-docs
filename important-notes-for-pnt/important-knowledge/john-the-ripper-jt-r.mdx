@@ -1,0 +1,106 @@
+---
+title: "John the Ripper (JtR)"
+icon:
+  name: "drafting-compass"
+  style: "regular"
+  library: "fontawesome"
+---
+
+John the Ripper (JtR) is a password-cracking tool that can be used to identify and crack different types of password hashes.
+
+## **Attacking Modes**
+
+### **Single Crack Mode**
+
+Single crack mode tries to guess passwords using information we have already collected about the target.
+
+For example, it can use usernames and other available information to generate possible passwords.
+
+Command:
+
+```text
+john --single hash_file
+```
+
+### **Wordlist Mode**
+
+Wordlist mode is basically a dictionary attack. It uses a wordlist containing possible passwords and compares them against the given hash.
+
+Command:
+
+```text
+john --wordlist=<wordlist_file> <hash_file>
+```
+
+We can also specify the hash format to help John identify the correct format:
+
+```text
+john --format=netlmv2 <hash_file>
+```
+
+### **Incremental Mode**
+
+Incremental mode is similar to a brute force attack. It tries different character combinations until it finds the correct password.
+
+Command:
+
+```text
+john --incremental <hash_file>
+```
+
+We can also check the available incremental modes using the following command:
+
+```text
+grep '# Incremental modes' -A 100 /etc/john/john.conf
+```
+
+### **Identifying Hash Formats**
+
+Before trying to crack a hash, we need to identify its format.
+
+One way to do this is by checking where the hash comes from. For example, it could be a Windows hash, Linux hash, or MySQL hash.
+
+Moreover, if we already know the hash format, it is better to provide it directly to the cracking tool. This can prevent errors because sometimes cracking tools cannot correctly identify the hash format automatically.
+
+We can use `hashid` to help identify a hash:
+
+```text
+hashid -j 193069ceb0461e1d40d216e32c79c704
+```
+
+### **Cracking Files**
+
+John the Ripper can also be used to crack password-protected files.
+
+To do this, we need some additional tools, such as `pdf2john` and `wpa2john`.
+
+These tools extract password hash information from protected files. After extracting the hash, we can use John the Ripper to work with it.
+
+For example:
+
+```text
+pdf2john file.pdf
+```
+
+## **John the Ripper Commands Cheat Sheet**
+
+<CodeGroup>
+
+```text Jtr Cheat Sheet
+# Single crack mode
+john --single hash
+
+# Wordlist mode
+john --wordlist=<wordlist_file> <hash_file>
+
+# Incremental mode
+john --incremental <hash_file>
+
+# Specify the hash format
+john --format=bsdi <hash_file>
+
+# Find available 2john tools
+locate *2john*
+```
+
+</CodeGroup>

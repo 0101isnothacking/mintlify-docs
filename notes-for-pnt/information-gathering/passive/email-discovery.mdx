@@ -1,73 +1,41 @@
 ---
 title: "Email discovery"
-sidebarTitle: "Email discovery"
-description: "Review which organizational email addresses are publicly visible, and how to interpret that exposure defensively."
+description: "Find and validate email addresses, and check breach data during passive reconnaissance."
 ---
 
-Email addresses that appear in public sources are part of an organization's visible footprint. This page covers how to review that footprint for a domain you own or are explicitly authorized to assess, and how to turn the findings into defensive actions.
+Discover likely email addresses for a target organization and validate them with low-noise checks.
 
 <Warning>
-  Use this material only for domains you own or have written authorization to assess. It does not cover looking up individuals, checking whether specific accounts exist, or working with leaked credential data.
+  Only use these techniques for authorized engagements. Handle any breach or credential data responsibly and legally.
 </Warning>
 
-## What to look for
+## Find addresses
 
-A passive review answers one question: *what email information about this organization can anyone find without interacting with its systems?* Typical findings fall into a few categories.
+- [Hunter.io email finder](https://hunter.io/email-finder)
+- [Phonebook.cz](https://phonebook.cz/)
+- [Clearbit extension](https://extensionstores.com/extension/clearbit/)
 
-| Category | Example | Why it matters |
-| --- | --- | --- |
-| Role-based addresses | `info@example.com`, `support@example.com` | Intended to be public, but are still a source of unsolicited mail and phishing lookalikes. |
-| Named addresses on web pages | Staff pages, press releases, conference listings | Reveal the company's naming pattern, which makes it easier for others to guess other addresses. |
-| Addresses in documents | PDF or Office metadata, public repositories, package manifests | Often published unintentionally. |
-| Addresses in DNS records | `SOA` contact, `security.txt`, WHOIS contacts | Should point to monitored, shared mailboxes rather than individuals. |
+## Validate addresses
 
-## Search your own footprint
-
-Start with the sources a casual observer would use, searching only for your own domain:
-
-- A general web search for `"@example.com"` and review the first several pages of results.
-- A site-scoped search such as `site:example.com "contact"` to see which pages publish addresses (see [Google dorking](/notes-for-pnt/information-gathering/passive/google-dorking)).
-- The Wayback Machine, to find older pages that still list addresses you have since removed (see [Website technology](/notes-for-pnt/information-gathering/passive/website-technology)).
-- Public code hosting search for your domain name, to catch addresses committed in configuration files, commit metadata, or documentation.
-
-Record what you find in a simple inventory: the address, where it is published, whether publication is intentional, and who owns the mailbox.
-
-## Interpret the results defensively
-
-<Steps>
-  <Step title="Separate intended from unintended exposure">
-    Role-based addresses on a contact page are deliberate. A personal address in a PDF's metadata or an old commit is not, and the fix is different for each.
-  </Step>
-  <Step title="Identify the naming pattern">
-    If many named addresses follow one pattern, such as `first.last@example.com`, assume the pattern is already public knowledge. Plan your controls around that assumption rather than relying on obscurity.
-  </Step>
-  <Step title="Reduce what you can control">
-    Replace named addresses on public pages with role-based aliases or contact forms, strip metadata from published documents, and remove addresses from stale pages.
-  </Step>
-  <Step title="Harden what you cannot remove">
-    Assume published addresses will receive phishing and spam. Enforce SPF, DKIM, and DMARC on your domain, enable multi-factor authentication on every mailbox, and keep an awareness program current.
-  </Step>
-</Steps>
-
-## Check your domain's email authentication
-
-Because lookalike and spoofed mail often follows from public addresses, confirm that your domain publishes sensible policies. These are ordinary DNS records that anyone can read:
-
-- **SPF** lists which servers may send mail for the domain.
-- **DKIM** publishes the keys used to sign outgoing mail.
-- **DMARC** tells receivers what to do with mail that fails those checks. Moving from `p=none` to `p=quarantine` or `p=reject` once reports look clean is the usual goal.
-
-## Breach exposure monitoring
-
-Organizations should know whether their staff's addresses have appeared in public breach notifications. Do this through the legitimate, owner-verified route:
-
-- [Have I Been Pwned](https://haveibeenpwned.com) offers domain notification for domains you can verify you control, and lets individuals check their own address.
-- Treat any match as a prompt to require password resets and multi-factor authentication for the affected accounts, not as data to collect or reuse.
+- [Email Checker](https://email-checker.net/)
+- [Email Hippo](https://tools.emailhippo.com/)
+- [Google account recovery](https://accounts.google.com) can reveal partial details via the forgot-password flow
 
 <Note>
-  Do not download or redistribute breach compilations, and do not use leaked credentials. Holding or testing that data creates legal and ethical exposure, and it is unnecessary for a defensive review.
+  Do not trust one result alone. Build a shortlist from common company naming patterns, compare it across multiple discovery tools, and validate it with low-noise checks. A likely address becomes much more reliable when the same pattern shows up in public sources, password reset hints, or breach data.
 </Note>
 
-## Report the findings
+## Breach and leak data
 
-A useful deliverable lists each exposed address category, the source where it is published, the risk it creates (phishing, spam, pattern disclosure), and a recommended action with an owner. Pair it with the results from [Subdomain hunting](/notes-for-pnt/information-gathering/passive/subdomain-hunting) and [Website technology](/notes-for-pnt/information-gathering/passive/website-technology) for a complete picture of your external footprint.
+Breach compilations and leak-lookup services can surface known addresses and reused password hashes. A shared password hash can link one address to another account.
+
+- [Dehashed](https://app.dehashed.com/search)
+- [Have I Been Pwned](https://haveibeenpwned.com)
+- [WeLeakInfo](https://weleakinfo.org/)
+- [LeakCheck](https://leakcheck.io/)
+
+The BreachCompilation dataset is also distributed as a torrent. Add the magnet link in a client such as qBittorrent to download the `email:password` lists:
+
+```text
+magnet:?xt=urn:btih:7ffbcd8cee06aba2ce6561688cf68ce2addca0a3&dn=BreachCompilation&tr=udp%3A%2F%2Ftracker.openbittorrent.com%3A80&tr=udp%3A%2F%2Ftracker.leechers-paradise.org%3A6969&tr=udp%3A%2F%2Ftracker.coppersurfer.tk%3A6969&tr=udp%3A%2F%2Fglotorrents.pw%3A6969&tr=udp%3A%2F%2Ftracker.opentrackr.org%3A1337
+```

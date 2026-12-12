@@ -1,79 +1,33 @@
 ---
 title: "Subdomain hunting"
-sidebarTitle: "Subdomain hunting"
-description: "Build an inventory of the subdomains for a domain you own using public certificate transparency data, and review it for forgotten assets."
+description: "Discover subdomains of a target domain using enumeration tools and certificate transparency."
 ---
 
-Every subdomain is a part of your external footprint that someone has to patch, monitor, and eventually retire. Public data sources such as certificate transparency (CT) logs make it possible to rebuild that inventory without sending any traffic to your hosts. This page explains how to use those sources, and how to interpret what you find.
+Gather subdomains to expand the attack surface of a target domain.
 
-<Warning>
-  Apply this only to domains you own or are authorized to assess. Stay with passive sources. Don't scan or contact the hosts you discover as part of this exercise.
-</Warning>
+## Sublist3r
 
-## Why certificate transparency works
-
-Publicly trusted certificate authorities record the certificates they issue in public, append-only CT logs. Each certificate lists the hostnames it covers, so the logs act as a historical record of names that have had TLS enabled. Search sites index these logs and let anyone query them.
-
-[crt.sh](https://crt.sh/) is a widely used search front end. In a browser, search for `%.example.com`. The `%` is a wildcard that matches any subdomain label. Results show the certificate's names, issuer, and validity dates.
-
-For a repeatable inventory, you can request the same data in JSON and reduce it to a sorted list of unique names:
+[Sublist3r](https://www.kali.org/tools/sublist3r/) enumerates subdomains from public sources.
 
 ```sh
-curl -s "https://crt.sh/?q=%25.example.com&output=json" | jq -r '.[].name_value' | sort -u
+sublist3r -d example.com
 ```
 
-This reads one public record set and does not contact any of your own hosts. Replace `example.com` with your domain.
+## crt.sh (certificate transparency)
 
-<Tip>
-  Wildcard certificates (`*.example.com`) hide the individual names beneath them, so CT data may under-report. Combine it with your DNS zone files and cloud console exports.
-</Tip>
+[crt.sh](https://crt.sh/) finds subdomains from issued TLS certificates.
 
-## Other passive sources
+```sh
+curl -s "https://crt.sh/?q=example.com&output=json" | jq -r '.[]'
+```
 
-- Search-engine queries such as `site:example.com -www` (see [Google dorking](/notes-for-pnt/information-gathering/passive/google-dorking)).
-- Archived pages in the Wayback Machine, which can reveal hostnames that were once linked from your site.
-- Your own records: the authoritative DNS zone, cloud provider asset lists, CDN configurations, and SaaS admin consoles.
+## httprobe
 
-Aggregator tools such as [Sublist3r](https://www.kali.org/tools/sublist3r/) combine several public sources into one list. Use them only against your own domain, and treat the output as input to the inventory rather than a result in itself.
+[httprobe](https://www.kali.org/tools/httprobe/) checks which discovered subdomains are alive.
 
-## Build the inventory
-
-Record each name in a table with ownership and lifecycle details:
-
-| Hostname | In DNS zone? | In CT logs? | Owner | Purpose | Action |
-| --- | --- | --- | --- | --- | --- |
-| `www.example.com` | Yes | Yes | Marketing | Public website | Keep |
-| `staging.example.com` | Yes | Yes | Engineering | Pre-release testing | Confirm access control |
-| `old-portal.example.com` | No | Yes | Unknown | Unknown | Investigate, then retire |
-
-## Interpret the differences
-
-The useful signal is in the mismatches between your sources.
-
-<AccordionGroup>
-  <Accordion title="In CT logs but not in your DNS zone">
-    A certificate was issued for a name you no longer publish. This suggests a decommissioned service. Confirm that the certificate has expired or been revoked and that nothing else still depends on the name.
-  </Accordion>
-  <Accordion title="In DNS but not in your inventory">
-    A record exists that nobody has claimed. Find the owner. If there isn't one, remove the record.
-  </Accordion>
-  <Accordion title="DNS records pointing at services you no longer use">
-    A CNAME that points to a retired cloud, hosting, or SaaS resource is a "dangling" record. Someone else may later be able to claim the target and serve content under your name. Remove the record when you retire the service, and review CNAMEs periodically.
-  </Accordion>
-  <Accordion title="Names that reveal internal purpose">
-    Hostnames such as `vpn`, `jenkins`, or `admin` tell outsiders what technology you run. They aren't a vulnerability, but each one should sit behind strong authentication and be kept current.
-  </Accordion>
-</AccordionGroup>
-
-## Reduce and monitor exposure
-
-1. Delete DNS records and certificates for retired services.
-2. Put non-public hosts such as staging and administration behind authentication or a private network.
-3. Prefer a small number of well-maintained entry points over many one-off hosts.
-4. Subscribe to CT monitoring for your domain so you are notified when a new certificate is issued. Several search sites and certificate providers offer this for free.
-5. Re-run the inventory on a schedule and diff it against the previous run.
-
-## Related pages
-
-- [Website technology](/notes-for-pnt/information-gathering/passive/website-technology) to review what each public site reveals about its stack.
-- [Email discovery](/notes-for-pnt/information-gathering/passive/email-discovery) for the email side of your footprint.
+```sh
+cat domains.txt | httprobe -p http:81 -p https:8443
+cat domains.txt | httprobe -c 50              # Concurrency
+cat domains.txt | httprobe -t 20000           # Timeout in ms
+cat domains.txt | httprobe --prefer-https     # Only probe HTTPS
+```

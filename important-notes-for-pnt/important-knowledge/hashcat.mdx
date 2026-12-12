@@ -1,0 +1,179 @@
+---
+title: "Hashcat"
+icon:
+  name: "hashtag"
+  style: "regular"
+  library: "fontawesome"
+---
+
+Hashcat works in a similar way to John the Ripper. It is another password-cracking tool that supports different attack methods and hash formats.
+
+Two important options in Hashcat are:
+
+- **-a:** Specifies the attack mode, such as dictionary, brute force, or combination attacks.
+- **-m:** Specifies the hash type, such as MD5 or SHA-256.
+
+For example, the following command uses a dictionary attack with an MD5 hash:
+
+**hashcat -a 0 -m 0 e3e3ec5831ad5e7288241960e5d4fdb8 /usr/share/wordlists/rockyou.txt**
+
+## **Mask Attack**
+
+Hashcat also supports mask attacks. This method is useful because we can create a password pattern based on the password policies of a company or information we already know about the target.
+
+For example, we might know that the password starts with a capital letter, followed by lowercase letters, a number, and a special character.
+
+We can use the following command as an example:
+
+<CodeGroup>
+
+```text command
+hashcat -a 3 -m 0 1e293d6912d074c0fd15844d803400dd '?u?l?l?l?l?d?s'
+```
+
+</CodeGroup>
+
+Hashcat uses different symbols to represent character types:
+
+<table>
+  <colgroup>
+    <col width="180" />
+    <col width="348" />
+  </colgroup>
+  <thead>
+    <tr>
+      <th>Symbol</th>
+      <th>Character set</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>`?l`</td>
+      <td>abcdefghijklmnopqrstuvwxyz</td>
+    </tr>
+    <tr>
+      <td>`?u`</td>
+      <td>ABCDEFGHIJKLMNOPQRSTUVWXYZ</td>
+    </tr>
+    <tr>
+      <td>`?d`</td>
+      <td>0123456789</td>
+    </tr>
+    <tr>
+      <td>`?h`</td>
+      <td>0123456789abcdef</td>
+    </tr>
+    <tr>
+      <td>`?H`</td>
+      <td>0123456789ABCDEF</td>
+    </tr>
+    <tr>
+      <td>`?s`</td>
+      <td>Special characters and spaces</td>
+    </tr>
+    <tr>
+      <td>`?a`</td>
+      <td>`?l?u?d?s`</td>
+    </tr>
+    <tr>
+      <td>`?b`</td>
+      <td>0x00 - 0xff</td>
+    </tr>
+  </tbody>
+</table>
+
+## **Rules**
+
+Moreover, Hashcat allows us to use rules to generate more password guesses.
+
+For example, we can take an existing wordlist and apply different changes to its passwords. This can include changing lowercase letters to uppercase, replacing letters with numbers, or adding special characters.
+
+Example:
+
+<CodeGroup>
+
+```text commands
+hashcat -a 0 -m 0 1b0556a75770563578569ae21392630c /usr/share/wordlists/rockyou.txt -r /usr/share/hashcat/rules/best64.rule
+```
+
+```text file name
+```
+
+</CodeGroup>
+
+This command uses the `best64.rule` file to generate additional password guesses from the original wordlist.
+
+## **Writing Custom Wordlists**
+
+We can also generate our own wordlists to improve our password-guessing process.
+
+For example, we can create a custom wordlist based on information we have collected about our target. This can help us generate passwords that are more likely to match the target's password choices.
+
+We can also create our own rules in Hashcat. These rules allow us to modify existing passwords and generate additional possibilities.
+
+For example, we first need an existing wordlist because the rules will use the passwords inside that wordlist to generate new ones.
+
+A custom Hashcat rule file might look like this:
+
+<CodeGroup>
+
+```text Rule file
+:
+c
+so0
+c so0
+sa@
+c sa@
+c sa@ so0
+$!
+$! c
+$! so0
+$! sa@
+$! c so0
+$! c sa@
+$! so0 sa@
+$! c so0 sa@
+```
+
+</CodeGroup>
+
+```text
+hashcat --force password.list -r custom.rule --stdout | sort -u > mut_password.list
+```
+
+## **Generating Wordlists Using CeWL**
+
+Another useful tool for generating custom wordlists is CeWL.
+
+CeWL can collect words from a website and use them to create a wordlist. This can be useful when we want to generate passwords based on words that appear on a company's website.
+
+For example:
+
+```text
+cewl https://www.inlanefreight.com -d 4 -m 6 --lowercase -w inlane.wordlist
+```
+
+This command collects words from the website and saves them into `inlane.wordlist`.
+
+## **Hashcat Commands Cheat Sheet**
+
+<CodeGroup>
+
+```text Cheat sheet
+# Dictionary attack
+hashcat -a 0 -m 0 hash.txt /usr/share/wordlists/rockyou.txt
+
+# Dictionary attack with rules
+hashcat -a 0 -m 0 hash.txt /usr/share/wordlists/rockyou.txt -r /usr/share/hashcat/rules/best64.rule
+
+# Mask attack
+hashcat -a 3 -m 0 hash.txt '?u?l?l?l?l?d?s'
+
+# Generate a custom wordlist using rules
+hashcat --force password.list -r custom.rule --stdout | sort -u > mut_password.list
+
+# Generate a wordlist using CeWL
+cewl https://www.inlanefreight.com -d 4 -m 6 --lowercase -w inlane.wordlist
+```
+
+</CodeGroup>

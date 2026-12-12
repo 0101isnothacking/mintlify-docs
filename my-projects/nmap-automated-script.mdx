@@ -1,94 +1,254 @@
 ---
 title: "Nmap automated script"
-sidebarTitle: "Nmap automated script"
-description: "A Bash helper that keeps Nmap results, logs, and errors organized in a consistent project folder structure."
 ---
 
-## Introduction
+### Intrduction
 
-The Network Mapper Automation Tool is a Bash script I wrote, with the help of AI, to keep my Nmap work organized. Its goal is bookkeeping, not scanning cleverness: every authorized assessment or lab gets the same project layout, so results, logs, and errors are easy to find and review later.
+**The Network Mapper Automation Tool is a Bash script that automates Nmap scans. It helps penetration testers organize their work by creating a structured project with separate folders for Output, Logs, and Error.**
 
-<Warning>
-  Only scan systems you own or have explicit written permission to test. This page describes the project's structure and what I learned from it. It does not include the script itself.
-</Warning>
+**The tool can use an existing project or create a new one. It performs a basic Nmap scan to find open ports and an advanced scan using the `-A` option. All scan results, logs, and errors are automatically saved in the correct folders, making it easier to manage and review the results of a penetration test.**
 
-## What the tool does
-
-- Checks that Nmap is installed before doing anything else.
-- Lets you reuse an existing project folder or create a new one.
-- Creates any missing `Output`, `Logs`, and `Error` folders automatically.
-- Asks for a target and a machine name, then creates per-machine subfolders.
-- Runs a basic scan and a more detailed service-detection scan, saving each in its own folder.
-- Records a log entry with the date, target, and host name, plus a list of the commands used.
-- Offers to repeat the process for another host in the same project.
-
-## Script flow
+Digram
 
 ```text
-Start script
+Digram
+Start Script
       │
       ▼
-Check that Nmap is installed
+Check if Nmap is installed
       │
       ▼
-Do you already have a project? (y/n)
+Do you already have a project? (Y/N)
       │
- ┌────┴─────┐
- │          │
-Yes         No
- │          │
- ▼          ▼
-Ask for     Ask for project name
-project     Create project folder
-path        Create Output/, Logs/, Error/
+ ┌────┴────┐
+ │         │
+Yes        No
+ │         │
+ ▼         ▼
+Ask for    Ask for project name
+project    Create project folder
+path        │
+ │          ▼
+ ▼      Create:
+Verify     Output/
+folder      Logs/
+exists      Error/
  │
  ▼
-Verify the folder exists
+Check if Output, Logs and Error exist
+ │
+ ├── Missing?
+ │      │
+ │      ├── Yes → Create them automatically
+ │      └── No → Continue
  │
  ▼
-Create any missing Output / Logs / Error folders
- │
- ▼
-Ready to record hosts
+Ready to scan hosts
 ```
 
-## Project layout
-
-Each machine gets its own subfolder under every top-level folder, which keeps evidence for different hosts from mixing.
+The bash script.
 
 ```text
-<project>/
-├── Output/
-│   └── <machine-name>/
-│       ├── Basic/        # results of the basic scan
-│       └── Advanced/     # results of the detailed scan
-├── Logs/
-│   └── <machine-name>/
-│       ├── script.log    # date, target, and host name for each run
-│       └── commands.log  # the commands that were run
-└── Error/
-    └── <machine-name>/
-        ├── basic_error.log
-        └── advanced_error.log
+// bash
+#!/bin/bash
+
+#######################################################
+# Network Mapper Automation Script
+# Author: Omar
+#######################################################
+
+############################
+# Colors
+############################
+
+GREEN="\033[0;32m"
+RED="\033[0;31m"
+BLUE="\033[0;34m"
+YELLOW="\033[1;33m"
+NC="\033[0m"
+
+############################
+# Banner
+############################
+
+clear
+
+echo -e "${BLUE}"
+echo "=============================================="
+echo "        Network Mapper Automation Tool"
+echo "=============================================="
+echo -e "${NC}"
+
+############################
+# Check Requirements
+############################
+
+echo "[*] Checking required tools..."
+
+if ! command -v nmap &>/dev/null
+then
+    echo -e "${RED}[ERROR] Nmap is not installed.${NC}"
+    exit 1
+fi
+
+echo -e "${GREEN}[OK] Nmap Installed${NC}"
+
+#################################################
+# Select Existing Project or Create New Project
+#################################################
+
+echo
+read -p "Do you already have a project? (y/n): " PROJECT_EXISTS
+
+case "$PROJECT_EXISTS" in
+
+    y|Y)
+
+        while true
+        do
+            read -p "Enter the full project path: " PROJECT
+
+            if [ -d "$PROJECT" ]; then
+                echo "[+] Project found."
+
+                # Check required folders
+                for folder in Output Logs Error
+                do
+                    if [ ! -d "$PROJECT/$folder" ]; then
+                        echo "[!] Missing folder: $folder"
+                        mkdir -p "$PROJECT/$folder"
+                        echo "[+] Created $folder"
+                    fi
+                done
+
+                break
+
+            else
+                echo "[ERROR] Project path does not exist."
+                echo "Please try again."
+            fi
+        done
+        ;;
+
+    *)
+
+        read -p "Enter new project name: " PROJECT
+
+        mkdir -p "$PROJECT"
+
+        mkdir -p "$PROJECT/Output"
+        mkdir -p "$PROJECT/Logs"
+        mkdir -p "$PROJECT/Error"
+
+        echo "[+] New project created."
+
+        ;;
+
+esac
+
+############################
+# Scan Loop
+############################
+
+while true
+do
+
+echo
+echo "----------------------------------------"
+
+read -p "Target IP: " TARGET
+read -p "Machine Name: " HOST
+
+############################
+# Create Machine Structure
+############################
+
+mkdir -p "$PROJECT/Logs/$HOST"
+mkdir -p "$PROJECT/Error/$HOST"
+
+mkdir -p "$PROJECT/Output/$HOST/Basic"
+mkdir -p "$PROJECT/Output/$HOST/Advanced"
+
+############################
+# Log Information
+############################
+
+LOGFILE="$PROJECT/Logs/$HOST/script.log"
+CMDLOG="$PROJECT/Logs/$HOST/commands.log"
+
+echo "=====================================" >> "$LOGFILE"
+echo "Date: $(date)" >> "$LOGFILE"
+echo "Target: $TARGET" >> "$LOGFILE"
+echo "Host: $HOST" >> "$LOGFILE"
+echo "=====================================" >> "$LOGFILE"
+
+############################
+# Status
+############################
+
+echo
+echo -e "${YELLOW}Current Status${NC}"
+echo "Project : $PROJECT"
+echo "Target  : $TARGET"
+echo "Host    : $HOST"
+echo
+
+############################
+# Basic Scan
+############################
+
+echo "[*] Running Basic Scan..."
+
+echo "nmap $TARGET" >> "$CMDLOG"
+
+nmap "$TARGET" \
+-oA "$PROJECT/Output/$HOST/Basic/basic_scan" \
+2> "$PROJECT/Error/$HOST/basic_error.log"
+
+echo "[+] Basic Scan Complete"
+
+############################
+# Advanced Scan
+############################
+
+echo
+echo "[*] Running Advanced Scan..."
+
+echo "nmap -A $TARGET" >> "$CMDLOG"
+
+nmap -A "$TARGET" \
+-oA "$PROJECT/Output/$HOST/Advanced/advanced_scan" \
+2> "$PROJECT/Error/$HOST/advanced_error.log"
+
+echo "[+] Advanced Scan Complete"
+
+############################
+# Finish Log
+############################
+
+echo "$(date) - Finished scanning $HOST" >> "$LOGFILE"
+
+############################
+# Another Host?
+############################
+
+echo
+read -p "Scan another host? (y/n): " CHOICE
+
+case $CHOICE in
+    y|Y)
+        ;;
+    *)
+        break
+        ;;
+esac
+
+done
+
+echo
+echo -e "${GREEN}=====================================${NC}"
+echo -e "${GREEN}All scans completed.${NC}"
+echo -e "${GREEN}Results stored in project:${NC} $PROJECT"
 ```
 
-| Folder | Purpose |
-| --- | --- |
-| `Output` | Scan results, separated into basic and advanced runs per machine |
-| `Logs` | A timestamped record of what was run, against which target, and when |
-| `Error` | Anything written to standard error, kept apart from results so failures are not lost |
-
-## Lessons learned
-
-- **Consistency beats memory.** A fixed folder structure means I never wonder where a result went, and it makes report writing faster.
-- **Keep an audit trail.** Logging the target, the time, and the exact command makes an assessment reproducible and supports scope verification afterward.
-- **Separate errors from results.** Redirecting standard error into its own file keeps result files clean and makes failed runs obvious.
-- **Make scripts idempotent.** Checking for existing folders and creating only what is missing lets the same script work for new and in-progress projects.
-- **Validate input and prerequisites.** Checking that the required tool exists and that a supplied path is real avoids confusing failures halfway through.
-- **AI assistance still needs review.** I used AI to help draft the script, then read through it to make sure I understood every step before relying on it.
-
-## Related pages
-
-<Card title="Penetration testing navigator" icon="compass" href="/my-projects/penetration-testing-navigator">
-  The methodology project that this tool's folder structure supports.
-</Card>
+This project was created using the assist of AI.
