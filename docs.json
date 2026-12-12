@@ -64,23 +64,6 @@
             "group": "Important knowledge",
             "pages": [
               {
-                "group": "FIle transfer",
-                "pages": [
-                  {
-                    "group": "Windows",
-                    "pages": [
-                      "important-notes-for-pnt/important-knowledge/f-ile-transfer/windows/commands"
-                    ]
-                  },
-                  {
-                    "group": "Linux",
-                    "pages": [
-                      "important-notes-for-pnt/important-knowledge/f-ile-transfer/linux/commands"
-                    ]
-                  }
-                ]
-              },
-              {
                 "group": "Metasploit",
                 "pages": [
                   "important-notes-for-pnt/important-knowledge/metasploit/metasploit-techniques"
@@ -95,21 +78,38 @@
               {
                 "group": "Cracking Passwords",
                 "pages": [
-                  {
-                    "group": "Extracting passwords from windwos",
-                    "pages": [
-                      "important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windwos/attacking-sam-system-security",
-                      "important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windwos/attacking-windows-credential-manager",
-                      "important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windwos/authentication-process",
-                      "important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windwos/credentials-hunting",
-                      "important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windwos/attacking-lsass",
-                      "important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windwos/attacking-ntds"
-                    ]
-                  },
                   "important-notes-for-pnt/important-knowledge/network-services-password-attack",
                   "important-notes-for-pnt/important-knowledge/hashcat",
                   "important-notes-for-pnt/important-knowledge/john-the-ripper-jt-r",
-                  "important-notes-for-pnt/important-knowledge/knowledge-about-cracking-passwords"
+                  "important-notes-for-pnt/important-knowledge/knowledge-about-cracking-passwords",
+                  {
+                    "group": "Extracting Passwords From Windows",
+                    "pages": [
+                      "important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windows/attacking-sam-system-security",
+                      "important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windows/attacking-windows-credential-manager",
+                      "important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windows/authentication-process",
+                      "important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windows/credentials-hunting",
+                      "important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windows/attacking-lsass",
+                      "important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windows/attacking-ntds"
+                    ]
+                  }
+                ]
+              },
+              {
+                "group": "File Transfer",
+                "pages": [
+                  {
+                    "group": "Windows",
+                    "pages": [
+                      "important-notes-for-pnt/important-knowledge/file-transfer/windows/commands"
+                    ]
+                  },
+                  {
+                    "group": "Linux",
+                    "pages": [
+                      "important-notes-for-pnt/important-knowledge/file-transfer/linux/commands"
+                    ]
+                  }
                 ]
               }
             ]
@@ -160,6 +160,46 @@
     {
       "source": "/docs",
       "destination": "/",
+      "permanent": true
+    },
+    {
+      "source": "/important-notes-for-pnt/important-knowledge/f-ile-transfer/windows/commands",
+      "destination": "/important-notes-for-pnt/important-knowledge/file-transfer/windows/commands",
+      "permanent": true
+    },
+    {
+      "source": "/important-notes-for-pnt/important-knowledge/f-ile-transfer/linux/commands",
+      "destination": "/important-notes-for-pnt/important-knowledge/file-transfer/linux/commands",
+      "permanent": true
+    },
+    {
+      "source": "/important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windwos/attacking-sam-system-security",
+      "destination": "/important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windows/attacking-sam-system-security",
+      "permanent": true
+    },
+    {
+      "source": "/important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windwos/attacking-windows-credential-manager",
+      "destination": "/important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windows/attacking-windows-credential-manager",
+      "permanent": true
+    },
+    {
+      "source": "/important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windwos/authentication-process",
+      "destination": "/important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windows/authentication-process",
+      "permanent": true
+    },
+    {
+      "source": "/important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windwos/credentials-hunting",
+      "destination": "/important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windows/credentials-hunting",
+      "permanent": true
+    },
+    {
+      "source": "/important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windwos/attacking-lsass",
+      "destination": "/important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windows/attacking-lsass",
+      "permanent": true
+    },
+    {
+      "source": "/important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windwos/attacking-ntds",
+      "destination": "/important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windows/attacking-ntds",
       "permanent": true
     }
   ]
