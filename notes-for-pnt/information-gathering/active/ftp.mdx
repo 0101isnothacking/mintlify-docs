@@ -1,54 +1,77 @@
 ---
-title: "FTP"
-sidebarTitle: "FTP"
-description: "FTP fundamentals for ports 20 and 21: reply codes, client commands, and vsftpd hardening settings."
+title: "FTP enumeration"
+description: "FTP enumeration and file transfer commands for ports 20 and 21."
 ---
 
-FTP (File Transfer Protocol) is a clear-text protocol for moving files between a client and a server. Port 21 carries the control channel, where commands and replies travel. Port 20 is used for the data channel in active mode; in passive mode the server opens a separate high port for data.
+FTP (File Transfer Protocol) uses ports 20 and 21.
 
-## How a session works
+## Important information
 
-The client connects to the control port and the server replies with a numeric status code. Response code **220** means the service is ready and the connection was established. After authentication, the client issues commands to list, download, and upload files.
+Response code **220** means the connection is successfully established.
 
-Because FTP sends usernames, passwords, and data without encryption, prefer SFTP (over SSH) or FTPS (FTP over TLS) for anything beyond a closed lab network.
+## Check default open port
 
-## Common client commands
+```bash
+nmap -p20,21 <ip>
+```
 
-| Command | Description |
+## Banner grabbing
+
+<Note>
+  Sometimes you have to wait 10 to 60 seconds to get the banner.
+</Note>
+
+```bash
+netcat -nv <ip> 21
+nmap -sV -p20,21 <ip>
+nxc ftp <ip>
+sudo nmap --script=ftp-syst.nse -p20,21 <ip>
+```
+
+## Check anonymous login
+
+```bash
+sudo nmap --script=ftp-anon.nse -p20,21 <ip>
+ftp <ip>
+# login with anonymous:anonymous
+msfconsole -q -x "use auxiliary/scanner/ftp/ftp_anonymous"
+```
+
+## Check files and folders
+
+```bash
+ls -all
+```
+
+## Download and upload files
+
+```bash
+mget <file-or-folder>
+put <file-or-folder>
+```
+
+## Dangerous settings
+
+| Setting | Description |
 | --- | --- |
-| `ls` | List the files and folders in the current remote directory. |
-| `get <file>` | Download a single file. |
-| `mget <pattern>` | Download files matching a pattern in the current remote directory, for example `mget *.csv`. |
-| `put <file>` | Upload a single file. |
-| `status` | Show the current session status. |
-| `syst` | Ask the server which operating system type it reports. |
-| `debug` | Toggle debug mode, which prints the commands sent to the server. |
-| `trace` | Toggle packet tracing. |
-| `quit` / `bye` | End the connection. |
+| `anonymous_enable=YES` | Allowing anonymous login? |
+| `anon_upload_enable=YES` | Allowing anonymous to upload files? |
+| `anon_mkdir_write_enable=YES` | Allowing anonymous to create new directories? |
+| `no_anon_password=YES` | Do not ask anonymous for password? |
+| `anon_root=/home/username/ftp` | Directory for anonymous. |
+| `write_enable=YES` | Allowed to change the content of a file. |
 
-## Security-relevant vsftpd settings
+## Useful commands
 
-These options in `vsftpd.conf` determine whether unauthenticated users can read or change data. Review them on every FTP server you run.
-
-| Setting | Description | Recommendation |
-| --- | --- | --- |
-| `anonymous_enable=YES` | Allows anonymous login. | Set to `NO` unless a public download area is intended. |
-| `anon_upload_enable=YES` | Allows anonymous users to upload files. | Keep `NO`. |
-| `anon_mkdir_write_enable=YES` | Allows anonymous users to create directories. | Keep `NO`. |
-| `no_anon_password=YES` | Does not ask anonymous users for a password. | Keep `NO`. |
-| `anon_root=/home/username/ftp` | Directory that anonymous users land in. | If anonymous access is required, point to a dedicated read-only directory. |
-| `write_enable=YES` | Allows commands that change the filesystem, such as uploads and deletes. | Enable only when users truly need to write. |
-
-## Hardening checklist
-
-- Disable anonymous access unless there is a documented need.
-- Enable TLS (`ssl_enable=YES`) and require it for logins.
-- Use `chroot_local_user=YES` so local users are confined to their home directories.
-- Limit which accounts may log in with a user list (`userlist_enable`, `userlist_file`).
-- Restrict the passive port range and open only that range in the firewall.
-- Keep the server software patched and review the transfer log (`/var/log/vsftpd.log`).
-
-## Related pages
-
-- [Linux file transfer commands](/notes-for-pnt/important-knowledge/file-transfer/linux/commands)
-- [Windows file transfer commands](/notes-for-pnt/important-knowledge/file-transfer/windows/commands)
+```bash
+ls          # List current files/folders in the current directory
+mget *      # Download everything
+status      # Show FTP status
+syst        # Gather information about the system
+debug       # List backend commands
+LIST        # List everything
+trace       # Trace packets
+quit        # Stop the connection
+bye         # Stop the connection
+wget -m --no-passive ftp://anonymous:anonymous@<ip>
+```

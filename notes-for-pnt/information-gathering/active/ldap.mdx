@@ -1,45 +1,37 @@
 ---
-title: "LDAP"
-sidebarTitle: "LDAP"
-description: "LDAP fundamentals for ports 389, 636, 3268, and 3269: directory structure, and secure configuration."
+title: "LDAP enumeration"
+description: "LDAP enumeration cheat sheet for ports 389, 636, 3268, and 3269."
 ---
 
-Lightweight Directory Access Protocol (LDAP) is the standard protocol for querying and modifying directory services such as Active Directory and OpenLDAP. It uses port 389 for plain LDAP (with optional STARTTLS) and port 636 for LDAP over TLS (LDAPS). In Active Directory, ports 3268 and 3269 expose the Global Catalog, which holds a searchable subset of attributes for every object in the forest, over plain and TLS connections respectively.
+Lightweight Directory Access Protocol (LDAP) uses ports 389 and 636. Ports 3268 and 3269 are used for Global Catalog queries in Active Directory.
 
-## Directory structure
+## Check default open ports
 
-LDAP organizes information as a tree of entries.
-
-| Term | Meaning | Example |
-| --- | --- | --- |
-| DN (Distinguished Name) | The unique path to an entry. | `CN=Jane Doe,OU=Staff,DC=example,DC=com` |
-| DC | Domain component, one label of the domain name. | `DC=example,DC=com` |
-| OU | Organizational unit, a container used to group entries. | `OU=Staff` |
-| CN | Common name of an entry. | `CN=Jane Doe` |
-| objectClass | Defines which attributes an entry may have. | `person`, `user`, `group` |
-
-The **RootDSE** is a special entry that describes the server itself, including its supported LDAP versions, naming contexts, and supported security mechanisms. Clients read it to learn how to talk to the server, and it is intentionally available without authentication.
-
-## Query example for your own directory
-
-Administrators query a directory with tools such as `ldapsearch`. This example runs an authenticated search against a server you administer and returns the common name of people entries:
-
-```bash
-ldapsearch -x -H ldaps://<dc-hostname> -D "<bind-dn>" -W -b "DC=example,DC=com" "(objectClass=person)" cn
+```sh
+nmap -p 389,636,3268,3269 $ip
 ```
 
-## Hardening checklist
+## Banner grabbing
 
-- **Disable anonymous binds** except where explicitly required. In Active Directory, review the `dSHeuristics` attribute and Pre-Windows 2000 Compatible Access group membership.
-- **Require LDAP signing and channel binding** on domain controllers so that LDAP traffic cannot be tampered with or relayed. These are set through Group Policy ("Domain controller: LDAP server signing requirements" and "LDAP server channel binding token requirements").
-- **Use LDAPS or STARTTLS** and disable plain simple binds over unencrypted connections.
-- **Apply least privilege.** Normal users should only read the attributes they need. Use access control lists to protect sensitive attributes.
-- **Restrict network access** to ports 389, 636, 3268, and 3269 to the clients that genuinely need them.
-- **Audit and log** directory changes and failed binds, and monitor for unusually large search volumes.
-- **Keep certificates valid** on domain controllers so LDAPS keeps working.
+```sh
+nmap -p 389,636,3268,3269 -sV $ip
+nxc ldap $ip
+```
 
-## Related pages
+## Nmap scripts
 
-- [Kerberos](/notes-for-pnt/information-gathering/active/kerberos)
-- [DNS](/notes-for-pnt/information-gathering/active/dns)
-- [SMB](/notes-for-pnt/information-gathering/active/smb)
+```sh
+sudo nmap -p 389,636,3268,3269 -sVC -A $ip
+sudo nmap -p 389,636,3268,3269 --script ldap-rootdse $ip
+```
+
+## Anonymous access
+
+```sh
+nmap -p 389,636,3268,3269 --script ldap-rootdse $ip
+ldapsearch -x -H ldap://$ip -b "DC=example,DC=com" "(objectClass=person)" cn
+```
+
+## Steps
+
+![LDAP enumeration steps](/images/4de726c70b03.png)

@@ -1,65 +1,37 @@
 ---
-title: "MSSQL"
-sidebarTitle: "MSSQL"
-description: "Microsoft SQL Server fundamentals for port 1433: authentication modes, administrative queries, and hardening."
+title: "MSSQL enumeration"
+description: "Quick reference for enumerating Microsoft SQL Server on port 1433."
 ---
 
-MSSQL (Microsoft SQL Server) is a closed-source relational database from Microsoft. Its query language, Transact-SQL (T-SQL), is similar to the SQL used by MySQL, but the syntax differs in places. The default instance listens on TCP port 1433, and the SQL Server Browser service answers on UDP port 1434 to help clients find named instances.
+MSSQL (Microsoft SQL Server) is a closed-source SQL database. Its queries are similar to MySQL, but the syntax differs in places.
 
-## Authentication modes
+MS SQL Server supports two types of authentication:
 
-SQL Server supports two types of authentication:
+1. **Windows Authentication:** SQL Server uses your Windows username and password.
+2. **SQL Server Authentication:** SQL Server has its own usernames and passwords.
 
-1. **Windows Authentication:** SQL Server uses your Windows username and password, validated through the domain.
-2. **SQL Server Authentication:** SQL Server has its own usernames and passwords stored in the database engine.
+## Check open ports
 
-An instance in "mixed mode" accepts both. Windows Authentication is preferred because it centralizes account policy, lockout, and auditing.
-
-## Connecting as an administrator
-
-The `sqlcmd` utility connects to an instance you manage. The first form uses your Windows identity; the second uses a SQL login and prompts for the password:
-
-```text
-sqlcmd -S <server>,1433 -E
-sqlcmd -S <server>,1433 -U <login>
+```sh
+nmap -p1433 <ip>
 ```
 
-## Useful administrative queries
+## Nmap default scripts
 
-```sql
--- Version and edition
-SELECT @@VERSION;
-
--- Is the built-in sa account enabled?
-SELECT name, is_disabled FROM sys.server_principals WHERE name = 'sa';
-
--- Is xp_cmdshell disabled? (value_in_use should be 0)
-SELECT name, value_in_use FROM sys.configurations WHERE name = 'xp_cmdshell';
-
--- Are connections encrypted?
-SELECT session_id, encrypt_option FROM sys.dm_exec_connections;
+```sh
+nmap -p1433 -sVC --script ms-sql-info,ms-sql-empty-password,ms-sql-config <ip>
+nmap -p1433 -sVC --script ms-sql* <ip>
 ```
 
-## Risky configurations
+## Connect to MSSQL
 
-- Clients that connect to the server without encryption.
-- Self-signed certificates when encryption is in use. Clients cannot reliably verify them, so the connection can be impersonated.
-- Use of [named pipes](https://docs.microsoft.com/en-us/sql/tools/configuration-manager/named-pipes-properties?view=sql-server-ver15), which widens the attack surface.
-- Weak or default `sa` credentials. Administrators may forget to disable this account.
+```sh
+impacket-mssqlclient username@10.129.195.181 -windows-auth
+```
 
-## Hardening checklist
+## Dangerous settings
 
-- Disable the `sa` login (`ALTER LOGIN sa DISABLE;`) or rename it, and set a long unique password if it must stay enabled.
-- Use Windows Authentication where possible.
-- Set **Force Encryption** in SQL Server Configuration Manager and install a certificate from a trusted CA.
-- Disable protocols you do not need, such as named pipes, and stop the SQL Server Browser service if you do not use named instances.
-- Keep `xp_cmdshell`, OLE Automation, and other surface-area features disabled.
-- Grant the least privileges needed; avoid adding application accounts to `sysadmin`.
-- Run the service with a low-privileged service account or a managed service account.
-- Restrict port 1433 at the firewall to application servers and administrators.
-- Enable SQL Server Audit and apply cumulative updates regularly.
-
-## Related pages
-
-- [MySQL](/notes-for-pnt/information-gathering/active/mysql)
-- [Oracle TNS](/notes-for-pnt/information-gathering/active/oracle-tns)
+- MSSQL clients not using encryption to connect to the MSSQL server.
+- The use of self-signed certificates when encryption is being used. It is possible to spoof self-signed certificates.
+- The use of [named pipes](https://docs.microsoft.com/en-us/sql/tools/configuration-manager/named-pipes-properties?view=sql-server-ver15).
+- Weak and default `sa` credentials. Admins may forget to disable this account.

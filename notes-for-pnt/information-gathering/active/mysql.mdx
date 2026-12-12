@@ -1,67 +1,97 @@
 ---
-title: "MySQL"
-sidebarTitle: "MySQL"
-description: "MySQL fundamentals for port 3306: client commands, key configuration settings, and hardening."
+title: "MySQL enumeration"
+description: "Quick reference for enumerating MySQL on port 3306, including nmap scripts, brute force, and SQL commands."
 ---
 
-MySQL is an open-source relational database that uses Structured Query Language (SQL). It listens on TCP port 3306 by default, and clients and servers speak a binary protocol that can be wrapped in TLS.
+MySQL is a structured query language database that runs on port 3306.
 
-## Connecting with the client
+<Warning>
+  Only run brute-force and hashdump actions against systems you are authorized to test.
+</Warning>
 
-```bash
-mysql -u <user> -p -h <host>
+## Nmap
+
+```sh
+nmap -p3306 <ip>
 ```
 
-When you provide a password on the command line with `-p<password>` there must be no space after `-p`, but this stores the password in your shell history. Omitting the value makes the client prompt for it instead, which is safer.
+## Banner grabbing
 
-## Common SQL statements
+```sh
+telnet <ip> 3306
+nc -nv <ip> 3306
+```
+
+## Nmap scripts
+
+```sh
+sudo nmap -p3306 --script=mysql-info <ip>
+sudo nmap <ip> -p3306 -sVC --script mysql*
+sudo nmap -p3306 -sVC -A <ip>
+```
+
+## Users enumeration and brute force
+
+```sh
+# Check default credentials
+mysql -h <ip> -u root -p
+
+# Work around SSL certificate chain errors
+mysql -h $ip -u user -ppassword --ssl-verify-server-cert=FALSE
+
+# Brute force usernames and passwords
+hydra -L users.txt -P pass.txt <ip> mysql
+```
+
+## Database enumeration
+
+### Metasploit modules
+
+```text
+use auxiliary/admin/mysql/mysql_sql
+use auxiliary/scanner/mysql/mysql_schemadump
+use auxiliary/scanner/mysql/mysql_hashdump
+use auxiliary/admin/mysql/mysql_enum
+use auxiliary/scanner/mysql/mysql_file_enum
+```
+
+### SQL statements
+
+```sql
+show databases;
+use <database>;
+show tables;
+select * from <table_name>;
+select column1, column2, column3 from <table_name>;
+```
+
+## Steps
+
+![MySQL enumeration steps](/images/09e702eb1925.png)
+
+## Dangerous Settings
+
+| Setting | Description |
+| --- | --- |
+| `user` | Sets which user the MySQL service will run as. |
+| `password` | Sets the password for the MySQL user. |
+| `admin_address` | The IP address on which to listen for TCP/IP connections on the administrative network interface. |
+| `debug` | This variable indicates the current debugging settings. |
+| `sql_warnings` | This variable controls whether single-row INSERT statements produce an information string if warnings occur. |
+| `secure_file_priv` | This variable is used to limit the effect of data import and export operations. |
+
+## Commands
 
 | Command | Description |
 | --- | --- |
+| `mysql -u <user> -p<password> -h <IP address>` | Connect to the MySQL server. There should **not** be a space between the `-p` flag and the password. |
 | `show databases;` | Show all databases. |
 | `use <database>;` | Select one of the existing databases. |
 | `show tables;` | Show all available tables in the selected database. |
 | `show columns from <table>;` | Show all columns in the selected table. |
 | `select * from <table>;` | Show everything in the desired table. |
 | `select * from <table> where <column> = "<string>";` | Search for the needed string in the desired table. |
-| `select column1, column2 from <table>;` | Show only selected columns. |
 
-## Security-relevant settings
+# Recommendations
 
-These options appear in `my.cnf` (or `my.ini` on Windows). Each one affects who can reach the server or what it may do on the filesystem.
-
-| Setting | Description | Recommendation |
-| --- | --- | --- |
-| `user` | Sets which user the MySQL service will run as. | Use a dedicated unprivileged account, never root. |
-| `password` | Sets the password for the MySQL user, often found in client sections of config files. | Avoid storing passwords in plain-text config files; restrict file permissions if unavoidable. |
-| `admin_address` | The IP address on which to listen for TCP/IP connections on the administrative network interface. | Bind to a loopback or management-only address. |
-| `debug` | Indicates the current debugging settings. | Leave disabled in production. |
-| `sql_warnings` | Controls whether single-row INSERT statements produce an information string if warnings occur. | Understand its effect on error output before enabling. |
-| `secure_file_priv` | Limits the effect of data import and export operations. | Set it to a dedicated directory, or to `NULL` to disable import and export. |
-
-## Hardening checklist
-
-- Run `mysql_secure_installation` after installing to set a root password, remove anonymous users, remove the test database, and disallow remote root login.
-- Bind to the interfaces you need with `bind-address`, and block port 3306 at the firewall from untrusted networks.
-- Require TLS for remote connections (`require_secure_transport=ON`). If a client rejects the certificate, check that the hostname matches and that the client trusts the issuing CA. Fix the certificate chain rather than disabling verification.
-- Create a separate account per application and grant only the privileges it needs:
-
-  ```sql
-  CREATE USER 'app'@'10.0.0.%' IDENTIFIED BY '<strong-password>';
-  GRANT SELECT, INSERT, UPDATE ON appdb.* TO 'app'@'10.0.0.%';
-  ```
-
-- Review the account list periodically:
-
-  ```sql
-  SELECT user, host FROM mysql.user;
-  ```
-
-- Disable `local_infile` unless it is required.
-- Apply account lockout or password-validation components, and enable the general or audit log as your policy requires.
-- Keep MySQL patched.
-
-## Related pages
-
-- [MSSQL](/notes-for-pnt/information-gathering/active/mssql)
-- [Oracle TNS](/notes-for-pnt/information-gathering/active/oracle-tns)
+- If a database is connected to a website or platform and you can't crack the password of a user, try to change it using the hash that is used by the database to get access.

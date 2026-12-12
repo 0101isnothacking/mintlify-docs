@@ -1,75 +1,85 @@
 ---
-title: "HTTP/S"
-sidebarTitle: "HTTP/S"
-description: "HTTP and HTTPS fundamentals for ports 80 and 443: status codes, headers, TLS, and web server hardening."
+title: "HTTP/S enumeration"
+description: "Active enumeration techniques for HTTP and HTTPS services on ports 80 and 443."
 ---
 
-HTTP (Hypertext Transfer Protocol) carries web traffic. It runs on port 80 in clear text, and HTTPS wraps it in TLS on port 443 to provide encryption and server authentication.
+HTTP/S (Hypertext Transfer Protocol) runs on ports 80 and 443.
 
-## Request and response basics
+<Warning>
+  Only run these commands against systems you own or have explicit written authorization to test.
+</Warning>
 
-Every exchange is a request from a client and a response from the server. The response begins with a status code:
+## Default and error pages
 
-| Range | Meaning | Examples |
-| --- | --- | --- |
-| 2xx | Success | `200 OK`, `204 No Content` |
-| 3xx | Redirection | `301 Moved Permanently`, `302 Found` |
-| 4xx | Client error | `401 Unauthorized`, `403 Forbidden`, `404 Not Found` |
-| 5xx | Server error | `500 Internal Server Error`, `503 Service Unavailable` |
+- Default pages can reveal the installed service and sometimes its version.
+- A 404 page can also leak information about the service and web server.
 
-## Information that a server exposes by default
-
-Default and error pages often reveal more than intended. A default welcome page identifies the installed web server, and a standard `404` page or the `Server` response header can show the product name and version. This is useful when you audit your own servers and a reason to minimize what they disclose.
-
-You can inspect the headers your own site returns with:
+## Banner grabbing
 
 ```bash
-curl -I https://<your-domain>
+nmap -sV -p80,443 <ip>
+nc -nv <ip> 80
+http <ip>
 ```
 
-When reviewing your own site in Burp Suite, set **Target scope** to the hosts you manage and filter the HTTP history to in-scope requests. Use **Repeater** to resend a request after a configuration change and compare the `Server` header or error page before and after.
+## Feroxbuster
 
-## Hardening the web server
+```bash
+# Basic scan
+feroxbuster -u http://<ip>
 
-### Reduce version disclosure
+# With a wordlist
+feroxbuster -u http://<ip> -w <wordlist_file>
 
-```text
-# nginx (nginx.conf, http block)
-server_tokens off;
+# With 50 threads
+feroxbuster -u http://<ip> -w <wordlist_file> -t 50
 
-# Apache (httpd.conf)
-ServerTokens Prod
-ServerSignature Off
+# Ignore TLS errors
+feroxbuster -u http://<ip> --insecure -w <wordlist_file>
+
+# Save output to a file
+feroxbuster -u http://<ip> -o <file_name>
+
+# Combined options
+feroxbuster -u http://<ip> -w <wordlist_file> --insecure -t 50 -o <filename.txt>
 ```
 
-### Replace default pages
+## Brute force vhost
 
-Remove default welcome pages and sample content, and configure custom error pages so a `404` or `500` does not display stack traces or product banners.
+```bash
+gobuster vhost -u http://<target_IP_address> -w <wordlist_file> --append-domain
+```
 
-### Send security headers
+## Dirbuster
 
-| Header | Purpose |
-| --- | --- |
-| `Strict-Transport-Security` | Tells browsers to use HTTPS only for the site. |
-| `Content-Security-Policy` | Restricts which sources scripts, styles, and frames may load from. |
-| `X-Content-Type-Options: nosniff` | Prevents browsers from guessing content types. |
-| `X-Frame-Options` or CSP `frame-ancestors` | Controls whether the site can be embedded in frames. |
-| `Referrer-Policy` | Limits the referrer data sent to other sites. |
+After the scan completes, use **Save Output** to export results in your preferred format.
 
-### Secure TLS
+## Nikto
 
-- Disable SSLv3, TLS 1.0, and TLS 1.1; allow TLS 1.2 and 1.3.
-- Use certificates from a trusted certificate authority and renew them before they expire.
-- Redirect all port 80 traffic to HTTPS.
+Web vulnerability scanner.
 
-## Application and file hygiene
+```bash
+# Basic scan
+nikto -h http://<victim_ip>/
 
-- Keep the CMS, plugins, and frameworks patched.
-- Keep configuration files, backups, and version-control folders outside the web root, or deny access to them.
-- Disable directory listing (`autoindex off;` in nginx, `Options -Indexes` in Apache).
-- Run the web server under an unprivileged account.
-- Log requests and review them for repeated errors or unusual paths.
+# Save output as text
+nikto -h http://<victim_ip>/ -o scan_results.txt
 
-## Related pages
+# Save output as HTML
+nikto -h http://<victim_ip>/ -o scan_results.html
+```
 
-- [Website technology](/notes-for-pnt/information-gathering/passive/website-technology)
+## Burpsuite functions
+
+- **Repeater** to modify the request and resend it.
+- **Target scope** is to filter out that target from other hosts.
+- **Server header** might include some important info.
+
+## Steps
+
+![Steps](/images/76e8d3b7a09c.png)
+
+# Recommendations
+
+- Inspect the website script and files, check for a version or CMS that is running the background.
+- Look for the configuration files (look on the internet) of a CMS or service that is running on HTTP, because it contain valuable information about the service.

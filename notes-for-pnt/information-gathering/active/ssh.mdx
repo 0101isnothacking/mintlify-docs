@@ -1,80 +1,32 @@
 ---
-title: "SSH"
-sidebarTitle: "SSH"
-description: "How Secure Shell works on port 22, how to read its version identification, and how to configure sshd securely."
+title: "SSH enumeration"
+description: "Active enumeration commands and notes for connecting to older SSH implementations."
 ---
 
-SSH (Secure Shell) provides encrypted remote login, command execution, and file transfer. It listens on TCP port 22 by default and is the standard way to administer Linux, Unix, and network devices. Because it grants shell access, the main goals are strong authentication, tight access control, and good logging.
+SSH (Secure Shell) typically runs on port 22.
 
-## How an SSH connection is built
+<Warning>
+  If we try to log in to SSH, even once, while it is under exploitation, it will be noticed as an exploitation. Do not log in to SSH during active exploitation.
+</Warning>
 
-1. **Version exchange.** Client and server send identification strings, for example `SSH-2.0-OpenSSH_9.6`. This reveals the protocol version (2.0) and usually the software and version.
-2. **Algorithm negotiation.** They agree on key exchange, host key, cipher, and MAC algorithms from the lists each side supports.
-3. **Key exchange and host authentication.** The server proves its identity with a host key. Clients record it in `known_hosts`, so that a later change is detected.
-4. **User authentication.** The user authenticates with a public key, a password, or another method such as a certificate or a keyboard-interactive prompt.
-5. **Session.** Data flows over the encrypted channel.
+## Version detection
 
-Verifying host key fingerprints on first connection protects against man-in-the-middle attacks.
-
-## Older implementations and compatibility
-
-Very old SSH servers may offer only legacy key-exchange or cipher algorithms that current clients disable by default. The client then refuses the connection and lists what the server supports. Re-enabling a weak algorithm on the client side is a stopgap to reach a device you manage. The durable fix is to upgrade the server's firmware or software so that it offers modern algorithms. Record such devices as findings, and plan their replacement.
-
-## Hardening `sshd_config`
-
-```text
-# /etc/ssh/sshd_config
-Port 22
-Protocol 2
-PermitRootLogin no
-PasswordAuthentication no
-PubkeyAuthentication yes
-KbdInteractiveAuthentication no
-PermitEmptyPasswords no
-AllowUsers deploy admin@10.20.30.0/24
-MaxAuthTries 3
-LoginGraceTime 30
-MaxStartups 10:30:60
-X11Forwarding no
-AllowAgentForwarding no
-ClientAliveInterval 300
-ClientAliveCountMax 2
-LogLevel VERBOSE
+```bash
+netcat -nv ip 22
+nmap -sV -p22 ip
+nxc ssh 192.168.117.140 -u '' -p ''
 ```
 
-Key points:
+## Connect to old SSH
 
-- **Disable password logins** and use public keys, ideally protected with a passphrase or hardware token.
-- **Block direct root login.** Administrators log in as themselves and elevate with `sudo`, which leaves an audit trail.
-- **Limit who can connect** with `AllowUsers` or `AllowGroups`.
-- **Slow down guessing** with `MaxAuthTries`, `LoginGraceTime`, and `MaxStartups`.
-- **Disable features you do not use**, such as X11 and agent forwarding.
-- **Keep modern algorithms.** Remove obsolete ciphers, MACs, and key exchange methods, and keep OpenSSH current.
+With some old SSH versions we have to select the type of encryption and the cipher, as shown in the picture below. We first log in and get the supported encryption, then log in again to get the cipher.
 
-## Network and operational controls
+![Old SSH cipher selection](/images/97fec41ffac1.png)
 
-- Allow port 22 only from administrative networks or a bastion host.
-- Add rate limiting or a tool such as fail2ban to block repeated failures.
-- Use SSH certificates or a central key store, and remove keys when staff leave.
-- Protect private keys with correct permissions, and rotate them.
-- Use multifactor authentication for privileged accounts.
-- Moving to a nonstandard port reduces log noise but is not a security control.
+```bash
+ssh target_ip -oKexAlgorithms=+typeencryption -c type_cipher
+```
 
-## Logging and monitoring
+## Steps
 
-SSH logs successful and failed logons to the system authentication log (such as `/var/log/auth.log` or the journal). Review it for repeated failures, logins from new addresses, and logins at unusual times. Forward logs to a central system so that they survive a host compromise.
-
-## Reviewing exposure
-
-For an authorized inventory, record which hosts accept SSH, the reported version, and which authentication methods they advertise. Hosts that run outdated versions or still permit password authentication are findings. See [Port scanning with Nmap](/notes-for-pnt/information-gathering/active/port-scanning-using-nmap) for interpreting version information.
-
-## Related pages
-
-<Columns cols={2}>
-  <Card title="RDP" href="/notes-for-pnt/information-gathering/active/rdp">
-    The graphical remote access counterpart on Windows.
-  </Card>
-  <Card title="WinRM" href="/notes-for-pnt/information-gathering/active/winrm">
-    Windows remote management over HTTP or HTTPS.
-  </Card>
-</Columns>
+![SSH enumeration steps](/images/00ba823b4d3b.png)

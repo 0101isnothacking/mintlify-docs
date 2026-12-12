@@ -1,89 +1,107 @@
 ---
-title: "DNS"
-sidebarTitle: "DNS"
-description: "DNS fundamentals for port 53: record types, zone transfers, hosts files, and server hardening settings."
+title: "DNS enumeration"
+description: "DNS enumeration commands and zone transfer techniques for port 53."
 ---
 
-DNS (Domain Name System) translates names into IP addresses and back. It listens on port 53, using UDP for ordinary queries and TCP for large responses and zone transfers.
+DNS (Domain Name System) works on port 53.
 
-## Local name resolution files
+## General information
 
-Before a host asks a DNS server, it normally checks a local hosts file. Its location depends on the operating system:
+Hosts file paths:
 
 ```text
 C:\Windows\System32\drivers\etc\hosts
 /etc/hosts
 ```
 
-On Linux, the DNS servers a host uses are listed in `/etc/resolv.conf`.
+![General information](/images/b2029b423c62.png)
 
-## Common record types
-
-| Record | Purpose |
-| --- | --- |
-| `A` | Maps a name to an IPv4 address. |
-| `AAAA` | Maps a name to an IPv6 address. |
-| `NS` | Names the authoritative name servers for a zone. |
-| `MX` | Names the mail servers that accept mail for a domain. |
-| `SOA` | Start of authority: primary server, administrator contact, serial number, and refresh timers for a zone. |
-| `CNAME` | Alias that points one name at another. |
-| `PTR` | Reverse lookup, mapping an IP address back to a name. |
-| `TXT` | Free-form text, commonly used for SPF, DKIM, and domain-verification entries. |
-
-## Querying your own DNS
-
-The `dig` tool is the standard way to inspect records and to check that a server you administer answers as expected:
+## Check open ports
 
 ```bash
-# IPv4 and IPv6 records
+nmap -p53 <ip>
+```
+
+## Nmap scripts
+
+```bash
+# Service and version detection
+nmap -p53 -sVC -A <ip>
+
+# DNS zone transfer script
+nmap -p53 --script dns-zone-transfer <ip>
+```
+
+<Note>
+  You have to find the domain in order to be able to perform enumeration on the DNS, so try to gather information using ldap, dns ns, nmap scripts.
+</Note>
+
+## Check NS server
+
+```bash
+host -t ns <ip-or-domain>
+```
+
+## Zone transfer
+
+```bash
+dig axfr <domain> @<ip>
+```
+
+## Add the domain or NS
+
+Add the domains and subdomains to the `/etc/hosts` file.
+
+![Add domains to /etc/hosts](/images/d8eef552c450.png)
+
+Add the NS to the `/etc/resolv.conf` file.
+
+![Add NS to /etc/resolv.conf](/images/2c80f4c18bb5.png)
+
+## Steps
+
+![Steps](/images/9ba97bbab9e5.png)
+
+## Dangerous settings
+
+| Setting | Description |
+| --- | --- |
+| `allow-query` | Defines which hosts are allowed to send requests to the DNS server. |
+| `allow-recursion` | Defines which hosts are allowed to send recursive requests to the DNS server. |
+| `allow-transfer` | Defines which hosts are allowed to receive zone transfers from the DNS server. |
+| `zone-statistics` | Collects statistical data of zones. |
+
+## Useful commands and tools
+
+```bash
+# IPv4 records
 dig a <domain>
+
+# IPv6 records
 dig aaaa <domain>
 
-# Name servers and mail servers
+# Name servers
 dig ns <domain>
+
+# Mail servers
 dig mx <domain>
 
 # Start of authority
 dig soa <domain>
+
+# Any available information
+dig any <domain> @<ip>
+
+# Zone transfer (subdomains)
+dig axfr <domain> @<ip>
+
+# Server version
+dig version.bind <domain> @<ip>
+
+# Brute force subdomains
+dnsenum --enum inlanefreight.com -f /usr/share/seclists/Discovery/DNS/subdomains-top1million-110000.txt -r
 ```
 
-If you use `host` instead of `dig`, `host -t ns example.com` lists the domain’s authoritative name servers.
-
-## Zone transfers
-
-A zone transfer (`AXFR`) copies the full contents of a zone from a primary server to a secondary one. It is a legitimate replication mechanism, but a server that answers transfer requests from any host hands out a complete list of the zone's names. Restrict transfers to your secondary servers only. After changing the configuration, confirm that a host outside the allowed list receives a `REFUSED` response when it requests a transfer of your zone.
-
-## Security-relevant server settings
-
-These options control who can use a BIND server and how much it exposes. Review them whenever you deploy or audit a name server.
-
-| Setting | Description | Recommendation |
-| --- | --- | --- |
-| `allow-query` | Defines which hosts are allowed to send requests to the DNS server. | Limit to the networks that need to resolve names. |
-| `allow-recursion` | Defines which hosts are allowed to send recursive requests to the DNS server. | Restrict to internal clients. An open recursive resolver can be abused in amplification attacks. |
-| `allow-transfer` | Defines which hosts are allowed to receive zone transfers from the DNS server. | List only secondary servers, or set to `none`. |
-| `zone-statistics` | Collects statistical data of zones. | Useful for monitoring; make sure the statistics output is not publicly reachable. |
-
-An example restrictive configuration fragment:
-
-```text
-options {
-    allow-query     { 10.0.0.0/8; };
-    allow-recursion { 10.0.0.0/8; };
-    allow-transfer  { none; };
-};
-```
-
-## Hardening checklist
-
-- Separate authoritative servers from recursive resolvers where possible.
-- Hide or customize the version string reported by the server.
-- Keep the DNS software patched.
-- Use TSIG keys to authenticate zone transfers between primary and secondary servers.
-- Consider DNSSEC to protect the integrity of your zone data.
-- Monitor query logs for unusual volumes or unexpected transfer requests.
-
-## Related pages
-
-- [LDAP](/notes-for-pnt/information-gathering/active/ldap)
-- [Kerberos](/notes-for-pnt/information-gathering/active/kerberos)
+<Note>
+  dnsenum can be given short or quiet output flags for a shorter answer.
+</Note>

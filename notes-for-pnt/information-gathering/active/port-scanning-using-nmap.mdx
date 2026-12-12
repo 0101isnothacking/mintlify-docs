@@ -1,98 +1,235 @@
 ---
 title: "Port scanning with Nmap"
-sidebarTitle: "Port scanning using Nmap"
-description: "How to read a port inventory: Nmap's port states, what scan types measure, and how to interpret service and version results."
+description: "Network Mapper (Nmap) commands for host discovery, port scanning, service enumeration, and evasion."
 ---
 
-Network Mapper (Nmap) is a widely used tool for building an inventory of hosts, open ports, and the services behind them. Defenders use it to verify firewall rules and find forgotten services. Assessors use it, with permission, to document an attack surface. This page covers what the results mean and how to interpret them. It deliberately omits command lines and scan workflows.
+Network Mapper (Nmap) commands for scanning.
 
-<Warning>
-  Scan only networks you own or have written authorization to test. Scans generate traffic that can trigger alerts, and on fragile devices such as old embedded systems or industrial equipment they can cause disruption. Agree on scope, timing, and contacts before you begin.
-</Warning>
+## About Nmap
 
-## What a port inventory tells you
+- Nmap scripts are programmed using Lua programming language
+- The default nmap scan type is TCP
+- The default nmap port scan is 1000
+- The default UDP scan scans all open ports instead of 1000
+- common nmap states:
 
-A port scan answers one question per port: does something respond there? Combined with service detection, it becomes a list of what a host offers to the network. That list is the starting point for reviewing patching, configuration, and exposure.
+  - open
+  - closed
+  - filtered (No answer)
+  - open | filtered (It is 60% open, but the connection is 100% established)
 
-Useful facts to record for each host:
+#### Default nmap syntax
 
-- Which ports respond, and over which transport (TCP or UDP).
-- Which service and version is reported.
-- Whether the operating system could be identified.
-- Whether the result differs between network segments, which points to filtering.
+- nmap \<type> \<arguments> target_ip
 
-## Port states
+#### Basic Scans
 
-Nmap reports one of six states for each port.
+**Top 1000 TCP ports**
 
-| State | Meaning | How to read it |
-| --- | --- | --- |
-| `open` | An application is accepting connections. | The service is reachable and belongs in your inventory. |
-| `closed` | The port is reachable, but no application is listening. | The host is up and nothing is filtering this port. |
-| `filtered` | Nmap cannot tell whether the port is open because packets are dropped or blocked. | A firewall or filter is in the path. No reply is received. |
-| `unfiltered` | The port is reachable, but Nmap cannot tell if it is open or closed. | Appears with ACK-style probing, which maps firewall rules rather than services. |
-| `open\|filtered` | Nmap cannot decide between open and filtered. | Common with UDP, where an open service often sends no reply. Treat it as unconfirmed. |
-| `closed\|filtered` | Nmap cannot decide between closed and filtered. | Rare, and tied to idle-scan style probing. |
+```bash
+nmap TARGET
+```
 
-<Note>
-  `open|filtered` is not a probability. It means the evidence is ambiguous, so confirm it with a different probe or a service-specific check before you record the port as open.
-</Note>
+**Multiple targets**
 
-## What the scan types measure
+```bash
+nmap TARGET1 TARGET2
+```
 
-Different scan types answer different questions.
+**All TCP ports**
 
-| Scan type | What it measures | Interpretation notes |
-| --- | --- | --- |
-| TCP SYN (half-open) | Whether a TCP port answers a connection attempt, without completing the handshake. | Fast and the default for privileged users. |
-| TCP connect | Same question, but it completes the handshake through the operating system. | Used when raw packets are not permitted. It is more visible in service logs. |
-| UDP | Whether a UDP port responds. | Slow, because closed ports are rate-limited and open ones often stay silent. Expect many `open\|filtered` results. |
-| ACK | How a firewall treats packets. | Maps rules, not services. |
-| Host discovery only | Which addresses are alive. | See [Host discovery](/notes-for-pnt/information-gathering/active/host-discovery). |
+```bash
+nmap -p- TARGET
+```
 
-## Defaults to remember
+**Top N ports**
 
-- Nmap scans the 1,000 most commonly used ports by default, not all 65,535. A service on an unusual port is missed unless the range is widened deliberately.
-- The default transport is TCP. UDP services such as SNMP and some VPN endpoints require an explicit UDP scan, and UDP also covers the most common ports by default rather than every port.
-- Without privileges, Nmap falls back to the connect method.
+```bash
+nmap --top-ports 100 TARGET
+```
 
-## Service and version detection
+**Specific ports**
 
-Service detection looks at banners and response behavior to name the software on an open port. Treat the result as a lead, not as proof:
+```bash
+nmap -p80,443,445 TARGET
+```
 
-- A reported version can be wrong if a banner was customized or a proxy sits in front of the service.
-- A backported security patch can leave an old version string in place, so a version number alone does not show that a host is vulnerable.
-- Services on non-standard ports are still identified by behavior, which is why a web server on port 8443 is reported as HTTP over TLS.
+**Port range**
 
-Operating system detection is similarly an estimate. Nmap lists a best guess with an accuracy percentage, and several candidates may tie.
+```bash
+nmap -p1-1000 TARGET
+```
 
-## Nmap scripts
+---
 
-The Nmap Scripting Engine (NSE) runs small scripts, written in Lua, that gather extra information from a service, such as supported protocol versions or certificate details. Scripts are grouped into categories, and only some are safe to run broadly. Review a script's category and purpose before running it against a production system, and confirm that your authorization covers it.
+## Scan Types
 
-## Recording and reporting results
+**SYN scan**
 
-Save results in a structured form so they can be compared over time. Nmap can write plain text, grepable text, and XML. XML is the best archive format, because it can be converted into HTML reports or imported into asset-management and vulnerability tools. A comparison between two dated scans quickly shows new listeners and closed ports.
+```bash
+nmap -sS TARGET
+```
 
-## Common service ports
+**TCP Connect**
 
-The pages in this section describe protocols you will frequently see in a port inventory.
+```bash
+nmap -sT TARGET
+```
 
-| Port | Protocol | Page |
-| --- | --- | --- |
-| 22/TCP | SSH | [SSH](/notes-for-pnt/information-gathering/active/ssh) |
-| 25, 465, 587/TCP | SMTP | [SMTP](/notes-for-pnt/information-gathering/active/smtp) |
-| 111, 2049 | NFS | [NFS](/notes-for-pnt/information-gathering/active/nfs) |
-| 139, 445/TCP | SMB | [SMB](/notes-for-pnt/information-gathering/active/smb) |
-| 161/UDP | SNMP | [SNMP](/notes-for-pnt/information-gathering/active/snmp) |
-| 1521/TCP | Oracle TNS | [Oracle TNS](/notes-for-pnt/information-gathering/active/oracle-tns) |
-| 3389/TCP | RDP | [RDP](/notes-for-pnt/information-gathering/active/rdp) |
-| 5985, 5986/TCP | WinRM | [WinRM](/notes-for-pnt/information-gathering/active/winrm) |
+**UDP**
 
-## Defensive use of scan results
+```bash
+nmap -sU TARGET
+```
 
-- Compare the inventory with your asset list. Unknown hosts and unexpected listeners are findings.
-- Verify that management protocols such as SSH, RDP, WinRM, and SNMP are reachable only from administrative networks.
-- Confirm that legacy and cleartext services are retired.
-- Scan from more than one network segment so that you see what each zone can reach.
-- Schedule recurring scans of your own perimeter, and alert on changes.
+**ACK / firewall filtering**
+
+```bash
+nmap -sA TARGET
+```
+
+**ICMP host discovery**
+
+```bash
+nmap -PE TARGET
+```
+
+**Skip host discovery**
+
+```bash
+nmap -Pn TARGET
+```
+
+---
+
+## Service Enumeration
+
+**Service/version detection**
+
+```bash
+nmap -sV -p<PORTS> TARGET
+```
+
+**OS detection**
+
+```bash
+nmap -O TARGET
+```
+
+**Default NSE scripts**
+
+```bash
+nmap -sC -p<PORTS> TARGET
+```
+
+**Service + version + default scripts**
+
+```bash
+nmap -sC -sV -p<PORTS> TARGET
+```
+
+---
+
+## NSE
+
+**Banner**
+
+```bash
+nmap --script=banner -p<PORTS> TARGET
+```
+
+**Targeted script**
+
+```bash
+nmap --script=<SCRIPT> -p<PORT> TARGET
+```
+
+**Examples**
+
+```bash
+nmap --script=http-enum -p80,443 TARGET
+nmap --script=smb-enum* -p445 TARGET
+```
+
+---
+
+## Save Results
+
+**Save all formats**
+
+```bash
+nmap -oA TARGET TARGET_IP
+```
+
+**XML → HTML**
+
+```bash
+xsltproc TARGET.xml -o TARGET.html
+```
+
+---
+
+## Troubleshooting
+
+**Verbose**
+
+```bash
+nmap -v TARGET
+nmap -vv TARGET
+```
+
+**Packet trace**
+
+```bash
+nmap --packet-trace TARGET
+```
+
+**Disable DNS**
+
+```bash
+nmap -n TARGET
+```
+
+---
+
+## Firewall / Filtering
+
+**Change source port**
+
+```bash
+nmap --source-port 53 TARGET
+```
+
+**Decoys**
+
+```bash
+nmap -D RND:5 TARGET
+```
+
+**Skip discovery + source port + decoys**
+
+```bash
+nmap -Pn --source-port 53 -D RND:5 TARGET
+```
+
+**Ncat source port**
+
+```bash
+ncat -nv --source-port 53 TARGET PORT
+```
+
+## Useful commands
+
+```bash
+nmap -sC -sV 172.21.0.0
+nmap -Pn -sC -sV -p- 172.21.0.0
+nmap -sV -Pn 172.21.0.0
+nmap -T4 -sC -sV 172.21.0.0
+
+# Full aggressive scan of a subnet, saved to all formats
+nmap -vv -Pn -A -sC -sS -T4 -p- 172.21.10.0/24 -oA fullscan
+
+# Tuned full scan from a host list
+nmap -oA fullscan-aggressive -T4 -vvv --max-rtt-timeout 300ms --max-retries 3 \
+  --host-timeout 30m --max-scan-delay 500ms -Pn -p- --version-intensity 1 -iL fullscan.txt
+```
