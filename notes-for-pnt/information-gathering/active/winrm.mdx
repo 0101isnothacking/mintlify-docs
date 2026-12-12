@@ -1,0 +1,61 @@
+---
+title: "WinRM"
+sidebarTitle: "WinRM"
+description: "How Windows Remote Management works on ports 5985 and 5986 and how to secure PowerShell remoting."
+---
+
+Windows Remote Management (WinRM) is Microsoft's implementation of the WS-Management protocol. It lets administrators run commands and scripts on remote Windows systems, and it is the transport behind PowerShell Remoting. WinRM listens on TCP port 5985 for HTTP and 5986 for HTTPS. It is the standard approach to administering Windows at scale, so it must be controlled carefully.
+
+## How it works
+
+WinRM exchanges SOAP messages over HTTP or HTTPS. A **listener** on the target binds to an address and port, and a **service** processes requests after the client authenticates.
+
+| Setting | Detail |
+| --- | --- |
+| Port 5985 | HTTP listener. In a domain with Kerberos, message payloads are still encrypted at the message level, though transport is not TLS. |
+| Port 5986 | HTTPS listener, using a certificate that matches the host name. |
+| Authentication | Kerberos (preferred in domains), NTLM/Negotiate, certificate, and Basic. CredSSP delegates credentials and should be used sparingly. |
+| Authorization | Members of Administrators and the local **Remote Management Users** group may connect by default. Session configurations can narrow this further. |
+
+On Windows Server, remoting is enabled by default. On client editions, it must be turned on.
+
+## Hardening checklist
+
+- **Restrict by network.** Permit 5985 and 5986 only from management servers and jump hosts, using Windows Firewall or network ACLs. Do not expose either port to the internet.
+- **Prefer Kerberos.** Use host names rather than IP addresses so that Kerberos can be negotiated, which also provides mutual authentication.
+- **Use HTTPS where possible.** Configure a listener with a certificate from your internal CA, and consider removing the HTTP listener on hosts outside the domain.
+- **Disable Basic authentication** and unencrypted traffic in the WinRM service and client policies.
+- **Avoid broad `TrustedHosts` entries.** A wildcard weakens server identity checks.
+- **Apply least privilege.** Use Just Enough Administration (JEA) endpoints that expose only the cmdlets a role requires, and keep the Remote Management Users group small.
+- **Avoid CredSSP** unless a specific double-hop scenario requires it. Use resource-based Kerberos constrained delegation or Remote Credential Guard instead.
+- **Manage with Group Policy.** Set WinRM service and client policies centrally, so that hosts stay consistent.
+
+## Logging and monitoring
+
+Turn on PowerShell logging so remote activity is traceable:
+
+- **Script block logging** records the code that runs (event 4104).
+- **Module logging** and **transcription** capture pipeline output and sessions.
+- The **Microsoft-Windows-WinRM/Operational** log records connections and errors.
+- The Security log records the logon (4624, typically logon type 3) and failures (4625).
+
+Alert on remoting from hosts that are not designated administration systems, and on new sessions to sensitive servers outside change windows.
+
+## Reviewing exposure
+
+During an authorized inventory, note which hosts respond on 5985 or 5986, from which segments, and whether the HTTPS listener is present. A responding listener on a workstation VLAN is unusual and worth reviewing, since administration should come from a small set of hosts. See [Port scanning with Nmap](/notes-for-pnt/information-gathering/active/port-scanning-using-nmap) for how to read these results.
+
+<Note>
+  WinRM and RDP are often enabled together. Review both, and apply the same source restrictions and monitoring to each.
+</Note>
+
+## Related pages
+
+<Columns cols={2}>
+  <Card title="RDP" href="/notes-for-pnt/information-gathering/active/rdp">
+    Graphical remote sessions on Windows.
+  </Card>
+  <Card title="Kerberos" href="/notes-for-pnt/information-gathering/active/kerberos">
+    The authentication protocol WinRM prefers inside a domain.
+  </Card>
+</Columns>

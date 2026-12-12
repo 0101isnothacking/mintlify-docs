@@ -1,0 +1,94 @@
+---
+title: "Nmap automated script"
+sidebarTitle: "Nmap automated script"
+description: "A Bash helper that keeps Nmap results, logs, and errors organized in a consistent project folder structure."
+---
+
+## Introduction
+
+The Network Mapper Automation Tool is a Bash script I wrote, with the help of AI, to keep my Nmap work organized. Its goal is bookkeeping, not scanning cleverness: every authorized assessment or lab gets the same project layout, so results, logs, and errors are easy to find and review later.
+
+<Warning>
+  Only scan systems you own or have explicit written permission to test. This page describes the project's structure and what I learned from it. It does not include the script itself.
+</Warning>
+
+## What the tool does
+
+- Checks that Nmap is installed before doing anything else.
+- Lets you reuse an existing project folder or create a new one.
+- Creates any missing `Output`, `Logs`, and `Error` folders automatically.
+- Asks for a target and a machine name, then creates per-machine subfolders.
+- Runs a basic scan and a more detailed service-detection scan, saving each in its own folder.
+- Records a log entry with the date, target, and host name, plus a list of the commands used.
+- Offers to repeat the process for another host in the same project.
+
+## Script flow
+
+```text
+Start script
+      │
+      ▼
+Check that Nmap is installed
+      │
+      ▼
+Do you already have a project? (y/n)
+      │
+ ┌────┴─────┐
+ │          │
+Yes         No
+ │          │
+ ▼          ▼
+Ask for     Ask for project name
+project     Create project folder
+path        Create Output/, Logs/, Error/
+ │
+ ▼
+Verify the folder exists
+ │
+ ▼
+Create any missing Output / Logs / Error folders
+ │
+ ▼
+Ready to record hosts
+```
+
+## Project layout
+
+Each machine gets its own subfolder under every top-level folder, which keeps evidence for different hosts from mixing.
+
+```text
+<project>/
+├── Output/
+│   └── <machine-name>/
+│       ├── Basic/        # results of the basic scan
+│       └── Advanced/     # results of the detailed scan
+├── Logs/
+│   └── <machine-name>/
+│       ├── script.log    # date, target, and host name for each run
+│       └── commands.log  # the commands that were run
+└── Error/
+    └── <machine-name>/
+        ├── basic_error.log
+        └── advanced_error.log
+```
+
+| Folder | Purpose |
+| --- | --- |
+| `Output` | Scan results, separated into basic and advanced runs per machine |
+| `Logs` | A timestamped record of what was run, against which target, and when |
+| `Error` | Anything written to standard error, kept apart from results so failures are not lost |
+
+## Lessons learned
+
+- **Consistency beats memory.** A fixed folder structure means I never wonder where a result went, and it makes report writing faster.
+- **Keep an audit trail.** Logging the target, the time, and the exact command makes an assessment reproducible and supports scope verification afterward.
+- **Separate errors from results.** Redirecting standard error into its own file keeps result files clean and makes failed runs obvious.
+- **Make scripts idempotent.** Checking for existing folders and creating only what is missing lets the same script work for new and in-progress projects.
+- **Validate input and prerequisites.** Checking that the required tool exists and that a supplied path is real avoids confusing failures halfway through.
+- **AI assistance still needs review.** I used AI to help draft the script, then read through it to make sure I understood every step before relying on it.
+
+## Related pages
+
+<Card title="Penetration testing navigator" icon="compass" href="/my-projects/penetration-testing-navigator">
+  The methodology project that this tool's folder structure supports.
+</Card>

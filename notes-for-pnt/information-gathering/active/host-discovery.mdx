@@ -1,0 +1,52 @@
+---
+title: "Host discovery"
+sidebarTitle: "Host discovery"
+description: "How hosts on a network find and identify each other, and how to inventory your own network."
+---
+
+Host discovery is the process of working out which devices on a network are alive and reachable. Administrators rely on it for asset inventories, DHCP planning, and detecting rogue devices. This page covers the underlying mechanisms and local views of that information.
+
+<Note>
+  Run discovery tools only on networks you own or are explicitly authorized to assess. Even lightweight sweeps can trigger alerts or disrupt fragile devices.
+</Note>
+
+## How devices announce themselves
+
+| Mechanism | Layer | How it works |
+| --- | --- | --- |
+| ARP (IPv4) | Link layer | A host asks "who has this IP address?" on the local segment and the owner replies with its MAC address. It only works within one broadcast domain. |
+| NDP (IPv6) | Link layer | Neighbor Solicitation and Advertisement messages replace ARP for IPv6. |
+| ICMP echo | Network layer | A ping request that a live host answers with an echo reply, unless a firewall drops it. |
+| DHCP | Application layer | The DHCP server's lease table is an authoritative list of the dynamic clients on a network. |
+
+A silent host is not necessarily absent. Firewalls commonly block ICMP, so a missing ping reply does not prove that a device is off.
+
+## Reading your own host's view
+
+Every operating system keeps a cache of the neighbors it has recently talked to. This is a passive, safe way to see what is on your segment:
+
+```bash
+# Linux
+ip neigh show
+
+# Linux, Windows, and macOS
+arp -a
+```
+
+## Building a reliable inventory
+
+- Start from authoritative sources: the DHCP lease table, DNS zone records, switch MAC address tables, and your hypervisor or cloud console.
+- Compare these sources against each other. Devices that appear in one but not another deserve review.
+- Document the subnets in scope using CIDR notation. For example, a `/24` mask covers 256 addresses and a `/22` covers 1024.
+- Record the date of each review so stale entries can be retired.
+
+## Defensive considerations
+
+- Segment the network so ARP and broadcast traffic stays inside small domains.
+- Enable port security or 802.1X on switches to limit unknown devices.
+- Alert on new MAC addresses and on unusual ARP volume, which can indicate a misbehaving or malicious host.
+- Keep a current inventory so unexpected devices stand out.
+
+## Related pages
+
+- [DNS](/notes-for-pnt/information-gathering/active/dns)

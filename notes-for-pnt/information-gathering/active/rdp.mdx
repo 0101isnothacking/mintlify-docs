@@ -1,0 +1,64 @@
+---
+title: "RDP"
+sidebarTitle: "RDP"
+description: "How Remote Desktop Protocol works on port 3389 and how to secure Windows remote desktop access."
+---
+
+Remote Desktop Protocol (RDP) is Microsoft's protocol for graphical remote sessions to Windows systems. It listens on TCP port 3389 by default, and newer versions also use UDP 3389 for better performance. Because it grants an interactive desktop, an exposed RDP service is one of the most sensitive things a Windows host can offer, so it deserves careful configuration and monitoring.
+
+## How it works
+
+A client connects to the Remote Desktop service, negotiates security, authenticates, and then receives a rendered desktop, with keyboard, mouse, clipboard, drive, and printer redirection layered on top. Which users may connect is controlled by membership in the local **Remote Desktop Users** group (and administrators), plus the "Allow log on through Remote Desktop Services" user right.
+
+### Security layers
+
+| Feature | Purpose |
+| --- | --- |
+| Network Level Authentication (NLA) | Requires the user to authenticate before a full session is created, using CredSSP. This reduces resource use on the host and removes the pre-logon screen. |
+| TLS | Encrypts the connection and lets clients verify the server's certificate. |
+| Remote Desktop Gateway | Wraps RDP in HTTPS and enforces policy, authentication, and logging at a central point. |
+| Restricted Admin and Remote Credential Guard | Limit credential exposure on the remote host during administrative sessions. |
+
+## Hardening checklist
+
+- **Do not expose 3389 to the internet.** Place RDP behind a VPN or a Remote Desktop Gateway.
+- **Require NLA** on every host, and set the security layer to TLS with a certificate issued by your own CA.
+- **Use multifactor authentication** at the gateway or VPN.
+- **Limit who can log on.** Keep the Remote Desktop Users group small, and use dedicated administrative accounts.
+- **Apply lockout and password policy.** Account lockout thresholds slow down repeated guessing, and long passphrases make it impractical.
+- **Patch promptly.** RDP has had critical pre-authentication flaws, such as BlueKeep (CVE-2019-0708), which is why patching and network restriction matter.
+- **Restrict at the firewall.** Permit RDP only from jump hosts or administrative subnets.
+- **Control redirection.** Disable clipboard, drive, and device redirection when it is not required, through Group Policy.
+- **Set session limits.** Configure idle and disconnected-session timeouts.
+
+## Monitoring
+
+Windows records useful RDP evidence in the Security and Remote Desktop Services logs:
+
+| Event | Meaning |
+| --- | --- |
+| 4624 (logon type 10, or type 7 on reconnect) | Successful remote interactive logon. |
+| 4625 | Failed logon. A burst from one source suggests guessing. |
+| 4778 / 4779 | Session reconnected or disconnected. |
+| 1149 (TerminalServices-RemoteConnectionManager) | Network authentication succeeded for a user from a given source address. |
+
+Alert on RDP logons from unexpected source addresses, outside working hours, or to hosts that rarely receive them.
+
+## Reviewing exposure
+
+When you inventory a network with authorization, record which hosts answer on 3389, from which segments, and whether NLA is required. A host that responds from the internet or from a user VLAN where it should not is a priority finding. See [Port scanning with Nmap](/notes-for-pnt/information-gathering/active/port-scanning-using-nmap) for how to interpret those results.
+
+<Warning>
+  Only assess RDP on systems you have explicit authorization to test. Repeated failed logons can lock accounts and disrupt real users.
+</Warning>
+
+## Related pages
+
+<Columns cols={2}>
+  <Card title="WinRM" href="/notes-for-pnt/information-gathering/active/winrm">
+    Command-line remote management for Windows.
+  </Card>
+  <Card title="SMB" href="/notes-for-pnt/information-gathering/active/smb">
+    Windows file sharing, often present on the same hosts.
+  </Card>
+</Columns>

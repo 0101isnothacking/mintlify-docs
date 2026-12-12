@@ -1,0 +1,79 @@
+---
+title: "Linux file transfer"
+sidebarTitle: "Commands"
+description: "Benign, authenticated ways to move files between Linux systems you administer, with integrity checks and logging notes."
+icon:
+  name: "linux"
+  style: "regular"
+  library: "fontawesome"
+---
+
+System administrators regularly move configuration files, logs, backups, and software packages between Linux hosts. This page covers authenticated, encrypted methods for hosts you own or are authorized to administer, and how to verify and audit transfers.
+
+<Warning>
+  Use these methods only on systems you own or have explicit authorization to administer. Follow your organization's data-handling policy.
+</Warning>
+
+## Prefer encrypted, authenticated channels
+
+Use SSH-based tools whenever possible. They authenticate both ends, encrypt data in transit, and work with key-based login and existing access control.
+
+### SCP
+
+```sh
+# Copy a local file to a remote host
+scp ./app.conf admin@server.example.com:/tmp/app.conf
+
+# Copy a remote file to the local machine
+scp admin@server.example.com:/var/log/app.log ./app.log
+```
+
+### rsync over SSH
+
+`rsync` transfers only changed data and can resume interrupted jobs, which suits large directories and backups.
+
+```sh
+rsync -av --progress ./site/ admin@server.example.com:/srv/site/
+```
+
+### SFTP
+
+```sh
+sftp admin@server.example.com
+```
+
+SFTP opens an interactive session in which you can run `get` and `put`, which suits ad hoc work.
+
+## Fetching from an internal HTTPS source
+
+Use `curl` or `wget` to fetch packages from a trusted internal artifact repository over HTTPS. Never disable certificate verification.
+
+```sh
+curl -fLO https://artifacts.example.com/releases/tool-1.4.2.tar.gz
+```
+
+Always check the file against the vendor's published checksum or signature before installing it.
+
+## Verify integrity
+
+```sh
+# On the source host
+sha256sum tool-1.4.2.tar.gz
+
+# On the destination host, the values must match
+sha256sum tool-1.4.2.tar.gz
+```
+
+Use SHA-256 or stronger. MD5 detects accidental corruption but is not suitable where tampering is a concern.
+
+## Good practice
+
+- Use SSH keys with a passphrase, and disable password authentication for administrative access where practical.
+- Transfer to directories with restrictive permissions, then set ownership and mode explicitly, for example with `chmod` and `chown`.
+- Use a dedicated account with least privilege for automated transfers.
+- Do not run downloaded files before verifying their source and checksum.
+- Delete temporary copies of sensitive data when finished.
+
+## What defenders should log
+
+Keep SSH authentication logs, record file-transfer sessions where policy requires it, and alert on unusual volumes, unfamiliar destinations, or transfers by accounts that do not normally perform them. See [Windows file transfer](/notes-for-pnt/important-knowledge/file-transfer/windows/commands) for the Windows equivalents.

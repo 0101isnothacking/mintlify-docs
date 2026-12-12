@@ -1,0 +1,89 @@
+---
+title: "Google dorking"
+sidebarTitle: "Google dorking"
+description: "Use Google search operators to review what a site you own or are authorized to assess exposes in public search results."
+---
+
+Search engines index far more than most organizations realize. Google's advanced operators narrow results by site, file type, title, URL, or date, which makes them a quick way to check what is publicly discoverable about your own domain. This page lists the operators and shows harmless examples for exposure review.
+
+<Warning>
+  Scope every query to a domain you own or are authorized to assess. Search results are a starting point for remediation, so don't open, download, or use sensitive content you come across. Report it to the owner instead.
+</Warning>
+
+<Card title="Google advanced search operators" icon="magnifying-glass" href="https://ahrefs.com/blog/google-advanced-search-operators/">
+  Full reference for Google search operators.
+</Card>
+
+## Operators
+
+| Operator | Description | Example |
+| --- | --- | --- |
+| `" "` | Search for results that mention a word or phrase. | [“steve jobs”](https://www.google.com/search?q=%22steve+jobs%22) |
+| `OR` | Search for results related to X or Y. | [jobs OR gates](https://www.google.com/search?q=jobs+OR+gates) |
+| `\|` | Same as `OR`. | [jobs \| gates](https://www.google.com/search?q=jobs%7Cgates) |
+| `AND` | Search for results related to X and Y. | [jobs AND gates](https://www.google.com/search?q=jobs+AND+gates) |
+| `-` | Exclude a word or phrase. | [jobs -apple](https://www.google.com/search?q=jobs+-apple) |
+| `*` | Wildcard matching any word or phrase. | [steve \* apple](https://www.google.com/search?q=%22steve+*+apple%22) |
+| `( )` | Group multiple searches. | [(ipad OR iphone) apple](https://www.google.com/search?q=%28ipad+OR+iphone%29+apple) |
+| `define:` | Definition of a word or phrase. | [define:entrepreneur](https://www.google.com/search?q=define%3Aentrepreneur) |
+| `filetype:` | Particular file type (e.g. PDF). | [apple filetype:pdf](https://www.google.com/search?q=apple+filetype%3Apdf) |
+| `ext:` | Same as `filetype:`. | [apple ext:pdf](https://www.google.com/search?q=apple+ext%3Apdf) |
+| `site:` | Results from a particular website. | [site:apple.com](https://www.google.com/search?q=site%3Aapple.com) |
+| `related:` | Sites related to a given domain. | [related:apple.com](https://www.google.com/search?q=related%3Aapple.com) |
+| `intitle:` | Pages with a word in the title tag. | [intitle:apple](https://www.google.com/search?q=intitle%3Aapple) |
+| `allintitle:` | Pages with multiple words in the title tag. | [allintitle:apple iphone](https://www.google.com/search?q=allintitle%3Aapple+iphone) |
+| `inurl:` | Pages with a word in the URL. | [inurl:apple](https://www.google.com/search?q=inurl%3Aapple) |
+| `allinurl:` | Pages with multiple words in the URL. | [allinurl:apple iphone](https://www.google.com/search?q=allinurl%3Aapple+iphone) |
+| `intext:` | Pages with a word in their content. | [intext:apple](https://www.google.com/search?q=intext%3Aapple) |
+| `allintext:` | Pages with multiple words in their content. | [allintext:apple iphone](https://www.google.com/search?q=allintext%3Aapple+iphone) |
+| `before:` | Results from before a date. | [apple before:2007-06-29](https://www.google.com/search?q=apple+before%3A2007-06-29) |
+| `after:` | Results from after a date. | [apple after:2007-06-29](https://www.google.com/search?q=apple+after%3A2007-06-29) |
+
+## Harmless exposure-review queries
+
+These examples use the reserved placeholder `example.com`. Replace it with your own domain.
+
+```text
+site:example.com
+site:example.com -www
+site:example.com filetype:pdf
+site:example.com intitle:"index of"
+site:example.com intext:"internal use only"
+site:example.com after:2024-01-01
+```
+
+| Query | What it tells you |
+| --- | --- |
+| `site:example.com` | The size and shape of your indexed footprint. Unexpected sections suggest forgotten content. |
+| `site:example.com -www` | Hosts other than the main website, which feeds your asset inventory. |
+| `site:example.com filetype:pdf` | Published documents. Review them for metadata, authorship details, and content that was never meant to be public. |
+| `site:example.com intitle:"index of"` | Pages that expose a directory listing, which is a server configuration issue worth fixing. |
+| `site:example.com intext:"internal use only"` | Documents with an internal marking that were indexed by mistake. |
+| `site:example.com after:2024-01-01` | Recently indexed content, useful after a launch or migration. |
+
+## Interpret the results
+
+<Steps>
+  <Step title="Compare the index with your inventory">
+    Every hostname and section in the results should map to a known asset with an owner. Anything that doesn't is a candidate for decommissioning or ownership assignment.
+  </Step>
+  <Step title="Classify unintended exposure">
+    Directory listings, internal documents, and staging pages in search results are findings. Note the URL and the reason it was indexed (missing authentication, a permissive crawler policy, or a misconfigured server).
+  </Step>
+  <Step title="Remove and request recrawl">
+    Fix the root cause first by adding authentication or deleting the content. Then use Google Search Console's removal tools to clear the cached result. A `robots.txt` entry or `noindex` tag alone does not protect content that is still reachable.
+  </Step>
+  <Step title="Repeat on a schedule">
+    Run the same set of queries monthly or after major releases and track the number of results over time.
+  </Step>
+</Steps>
+
+<Note>
+  A `robots.txt` file is a request to well-behaved crawlers, not an access control. Never list sensitive paths in it, because the file itself is public.
+</Note>
+
+## Related pages
+
+- [Subdomain hunting](/notes-for-pnt/information-gathering/passive/subdomain-hunting) for building the asset inventory these queries feed.
+- [Email discovery](/notes-for-pnt/information-gathering/passive/email-discovery) for reviewing published addresses.
+- [Website technology](/notes-for-pnt/information-gathering/passive/website-technology) for understanding what your site reveals about its stack.

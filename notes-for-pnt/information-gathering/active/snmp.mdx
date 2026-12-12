@@ -1,0 +1,86 @@
+---
+title: "SNMP"
+sidebarTitle: "SNMP"
+description: "How the Simple Network Management Protocol works on UDP 161 and 162, the differences between versions, and how to secure SNMP agents."
+---
+
+SNMP (Simple Network Management Protocol) lets monitoring systems query and configure network devices such as routers, switches, printers, UPS units, and servers. Agents listen on UDP port 161, and managers receive unsolicited notifications, called traps or informs, on UDP port 162. SNMP is valuable for monitoring, but a poorly configured agent can disclose detailed information about a device and its network.
+
+## Core concepts
+
+| Term | Meaning |
+| --- | --- |
+| MIB (Management Information Base) | A database-like description of the information a device makes available. |
+| OID (Object Identifier) | The unique dotted-number identifier for each piece of data in the MIB tree. |
+| Community string | A shared text value used by SNMPv1 and v2c, similar to a password. It grants read-only or read-write access depending on how it is configured. |
+| Trap / inform | A message an agent sends to a manager when an event occurs. |
+| View | A subset of the OID tree that a user or community may access. |
+
+## Versions
+
+| Version | Authentication | Encryption | Notes |
+| --- | --- | --- | --- |
+| SNMPv1 | Community string, sent in clear text. | None | Legacy. |
+| SNMPv2c | Community string, sent in clear text. | None | Still widespread. Adds bulk retrieval and 64-bit counters. |
+| SNMPv3 | Named users with authentication (such as SHA) | Optional privacy (such as AES) | The version to use. Offers `noAuthNoPriv`, `authNoPriv`, and `authPriv` levels. |
+
+Because v1 and v2c community strings cross the network unencrypted, anyone who can observe traffic can read them. Default values such as `public` and `private` are also widely known, so they must never be left in place.
+
+## Risky settings
+
+In Net-SNMP's `snmpd.conf`, these directives deserve review:
+
+| Setting | Why it is risky |
+| --- | --- |
+| `rwuser <name> noauth` | Provides access to the full OID tree without authentication. |
+| `rwcommunity <string> <IPv4 address>` | Provides read-write access to the full OID tree, and the access control depends on the address field. A broad or missing source value exposes it widely. |
+| `rwcommunity6 <string> <IPv6 address>` | Same as `rwcommunity`, but for IPv6. |
+| Default or guessable community strings | Make access trivially available to anyone who can reach UDP 161. |
+
+Read-write access allows configuration changes on the device, so it needs a strong justification.
+
+## Hardening checklist
+
+- **Use SNMPv3 with `authPriv`.** Create a dedicated monitoring user with strong, separate authentication and privacy passphrases.
+- **Disable v1 and v2c** where tooling allows. If you must keep v2c, use long random community strings and read-only access.
+- **Restrict the source.** Accept requests only from the monitoring servers.
+- **Limit the view.** Expose only the OIDs a monitoring system needs.
+- **Avoid write access.** Do not configure `rwcommunity` or `rwuser` unless an automated process truly needs it.
+- **Filter at the network layer.** Block UDP 161 and 162 at the perimeter and between segments.
+- **Turn SNMP off on devices that do not need it.**
+- **Change defaults** on appliances during commissioning.
+
+## Example of a restrictive configuration
+
+```text
+# /etc/snmp/snmpd.conf
+view systemonly included .1.3.6.1.2.1.1
+view systemonly included .1.3.6.1.2.1.25.1
+
+# SNMPv3 user with authentication and encryption, read-only
+rouser monitor priv
+
+# Legacy v2c access, limited to one monitor and a small view
+rocommunity <long-random-string> 10.20.30.5 -V systemonly
+```
+
+The v3 user itself is created with `createUser`, which Net-SNMP stores in its persistent configuration, so the passphrases are not left in the main file. The v2c line is a fallback for tools that cannot use v3, and it is limited to a single source and a narrow view.
+
+## Monitoring
+
+Log SNMP authentication failures, which agents report as `authenticationFailure` traps, and review requests that come from addresses outside your monitoring servers. Repeated failures against many devices suggest scanning of community strings.
+
+## Reviewing exposure
+
+When you inventory a network with authorization, UDP 161 will often show as `open|filtered` because agents do not reply to unauthenticated probes. Record which devices have SNMP enabled, which version they support, and whether any still use default communities. See [Port scanning with Nmap](/notes-for-pnt/information-gathering/active/port-scanning-using-nmap) for why UDP results need careful interpretation.
+
+## Related pages
+
+<Columns cols={2}>
+  <Card title="Host discovery" href="/notes-for-pnt/information-gathering/active/host-discovery">
+    Identifying which devices are present on a network.
+  </Card>
+  <Card title="IPMI" href="/notes-for-pnt/information-gathering/active/ipmi">
+    Another out-of-band management protocol that needs strict access control.
+  </Card>
+</Columns>

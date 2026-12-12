@@ -1,0 +1,62 @@
+---
+title: "Kerberos"
+sidebarTitle: "Kerberos"
+description: "Kerberos fundamentals for port 88: how ticket-based authentication works and how to harden an Active Directory deployment."
+---
+
+Kerberos is the default authentication protocol in Active Directory domains. It uses TCP and UDP port 88, and the Key Distribution Center (KDC) that serves it runs on every domain controller. A related service on port 464 handles password changes (`kpasswd`).
+
+## How Kerberos authentication works
+
+Kerberos proves identity with encrypted tickets instead of sending passwords across the network.
+
+1. **AS-REQ / AS-REP.** The client asks the Authentication Service for a Ticket Granting Ticket (TGT). By default the client proves it knows the user's key through pre-authentication, and the KDC returns a TGT.
+2. **TGS-REQ / TGS-REP.** To use a service, the client presents the TGT to the Ticket Granting Service and receives a service ticket for that service, identified by its Service Principal Name (SPN).
+3. **AP-REQ.** The client presents the service ticket to the service, which decrypts it with its own key and grants access.
+
+Important properties:
+
+- Clocks must be synchronized. By default a skew of more than 5 minutes between client and KDC causes authentication to fail.
+- The KDC relies on the secret of the `krbtgt` account to sign every TGT, so protecting that account protects the whole domain.
+- Domain names matter: a client must resolve the domain controller through DNS, which is why DNS and Kerberos are usually discussed together.
+
+## Viewing your own tickets
+
+On a domain-joined Windows host, or a Linux host with the MIT Kerberos client tools, you can view and request your own tickets:
+
+```bash
+# List cached tickets
+klist
+
+# Request a ticket for a principal (MIT Kerberos)
+kinit user@EXAMPLE.COM
+```
+
+On Windows, `klist` lists the tickets in the current logon session and `klist purge` clears them.
+
+## Hardening checklist
+
+- **Require pre-authentication** for all accounts. Never enable "Do not require Kerberos preauthentication" except for a documented legacy need.
+- **Prefer AES encryption.** Disable RC4 and DES where compatibility allows, and set `msDS-SupportedEncryptionTypes` accordingly.
+- **Use long, random passwords for service accounts** that have an SPN, or use group Managed Service Accounts (gMSA), which rotate passwords automatically.
+- **Rotate the `krbtgt` password** periodically, twice with a delay between resets, and after any suspected domain compromise.
+- **Limit delegation.** Avoid unconstrained delegation, and prefer constrained or resource-based constrained delegation. Mark sensitive accounts as "Account is sensitive and cannot be delegated".
+- **Use the Protected Users group** for privileged accounts.
+- **Keep time synchronized** through the domain hierarchy and a reliable upstream source.
+
+## Events to monitor
+
+| Event ID | Meaning |
+| --- | --- |
+| 4768 | A Kerberos TGT was requested. |
+| 4769 | A Kerberos service ticket was requested. |
+| 4771 | Kerberos pre-authentication failed. |
+| 4770 | A Kerberos service ticket was renewed. |
+
+Spikes in failed pre-authentication events (4771), or service ticket requests that use weak encryption types, are worth investigating.
+
+## Related pages
+
+- [LDAP](/notes-for-pnt/information-gathering/active/ldap)
+- [DNS](/notes-for-pnt/information-gathering/active/dns)
+- [SMB](/notes-for-pnt/information-gathering/active/smb)

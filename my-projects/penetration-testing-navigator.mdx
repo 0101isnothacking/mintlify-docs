@@ -1,0 +1,69 @@
+---
+title: "Penetration testing navigator"
+sidebarTitle: "Penetration testing navigator"
+description: "A practical, step-by-step penetration testing methodology and cheatsheet for CTFs, labs, and certification prep."
+---
+
+## Overview
+
+Penetration Testing Navigator is my personal collection of notes and methodology for penetration testing. It is a practical, step-by-step methodology and cheatsheet built for CTFs, labs, and certification prep.
+
+I built it to follow a clear process during an engagement instead of running tools at random or missing important steps. The notes are meant for authorized testing, such as lab environments, training platforms, and engagements with written permission.
+
+## Methodology
+
+The navigator follows eight phases, from first contact with a target to the final report.
+
+<Steps>
+  <Step title="Recon">
+    Find domains, IP addresses, and other information about the target.
+  </Step>
+  <Step title="Enumeration">
+    Scan ports and check the services running on them.
+  </Step>
+  <Step title="Vulnerability assessment">
+    Look for outdated software and misconfigurations.
+  </Step>
+  <Step title="Exploitation">
+    Gain initial access to the target.
+  </Step>
+  <Step title="Post-exploitation">
+    Explore the system and collect useful information.
+  </Step>
+  <Step title="Privilege escalation">
+    Look for ways to become root or SYSTEM.
+  </Step>
+  <Step title="Pivoting">
+    Access other systems or networks from the compromised host.
+  </Step>
+  <Step title="Reporting">
+    Document what was found and how it was done.
+  </Step>
+</Steps>
+
+## How the notes are organized
+
+The notes are organized as a connected mind map in Obsidian, linking each phase to its techniques and commands. Each phase links to the topics under it, so I can move from "what stage am I in?" to "what should I check next?" without searching.
+
+- **One note per topic**, linked from the phase it belongs to.
+- **Checklists per phase**, so no step is skipped when I am under time pressure.
+- **Cheatsheets** that collect frequently used commands in one place.
+
+The repository keeps its Obsidian settings in a folder named `obsidian`. To open the notes as a vault, rename that folder to `.obsidian` and open the directory in [Obsidian](https://obsidian.md).
+
+## Lessons learned
+
+- **A process prevents tunnel vision.** Working phase by phase keeps me from jumping straight to exploitation before enumeration is complete.
+- **Linked notes beat long documents.** A mind map makes related techniques easy to find and shows gaps in my knowledge.
+- **Reporting starts on day one.** Writing down what was done and why, as it happens, makes the final report accurate.
+- **Scope and authorization come first.** Every phase assumes written permission and a defined scope.
+
+## Goal
+
+Keep things simple, stay organized, and avoid missing important steps during testing.
+
+## Related pages
+
+<Card title="Nmap automated script" icon="terminal" href="/my-projects/nmap-automated-script">
+  A small helper that organizes scan output, logs, and errors for each target in a project.
+</Card>

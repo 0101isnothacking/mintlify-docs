@@ -1,55 +1,141 @@
 {
   "$schema": "https://mintlify.com/docs.json",
   "theme": "mint",
-  "version": 2,
-  "name": "Mintlify Starter Kit",
+  "name": "0101isnothacking",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#EE2B2B",
+    "light": "#ED512A",
+    "dark": "#E51E1B"
   },
-  "favicon": "/favicon.svg",
+  "favicon": {
+    "light": "/images/chess-knight-svgrepo-com.svg",
+    "dark": "/images/chess-knight-svgrepo-com.svg"
+  },
   "navigation": {
     "pages": [
       {
-        "group": "Getting Started",
+        "group": "./",
         "pages": [
-          "index",
-          "quickstart"
+          "index"
+        ]
+      },
+      {
+        "group": "Important notes for PNT",
+        "pages": [
+          {
+            "group": "Information gathering",
+            "pages": [
+              {
+                "group": "Active",
+                "pages": [
+                  "notes-for-pnt/information-gathering/active/host-discovery",
+                  "notes-for-pnt/information-gathering/active/port-scanning-using-nmap",
+                  "notes-for-pnt/information-gathering/active/https",
+                  "notes-for-pnt/information-gathering/active/imap-pop3",
+                  "notes-for-pnt/information-gathering/active/ipmi",
+                  "notes-for-pnt/information-gathering/active/kerberos",
+                  "notes-for-pnt/information-gathering/active/ldap",
+                  "notes-for-pnt/information-gathering/active/mssql",
+                  "notes-for-pnt/information-gathering/active/mysql",
+                  "notes-for-pnt/information-gathering/active/nfs",
+                  "notes-for-pnt/information-gathering/active/oracle-tns",
+                  "notes-for-pnt/information-gathering/active/rdp",
+                  "notes-for-pnt/information-gathering/active/smb",
+                  "notes-for-pnt/information-gathering/active/smtp",
+                  "notes-for-pnt/information-gathering/active/snmp",
+                  "notes-for-pnt/information-gathering/active/ssh",
+                  "notes-for-pnt/information-gathering/active/winrm",
+                  "notes-for-pnt/information-gathering/active/dns",
+                  "notes-for-pnt/information-gathering/active/ftp"
+                ]
+              },
+              {
+                "group": "Passive",
+                "pages": [
+                  "notes-for-pnt/information-gathering/passive/email-discovery",
+                  "notes-for-pnt/information-gathering/passive/google-dorking",
+                  "notes-for-pnt/information-gathering/passive/subdomain-hunting",
+                  "notes-for-pnt/information-gathering/passive/website-technology"
+                ]
+              }
+            ]
+          },
+          {
+            "group": "Important knowledge",
+            "pages": [
+              {
+                "group": "FIle transfer",
+                "pages": [
+                  {
+                    "group": "Windows",
+                    "pages": [
+                      "notes-for-pnt/important-knowledge/file-transfer/windows/commands"
+                    ]
+                  },
+                  {
+                    "group": "Linux",
+                    "pages": [
+                      "notes-for-pnt/important-knowledge/file-transfer/linux/commands"
+                    ]
+                  }
+                ]
+              },
+              {
+                "group": "Metasploit",
+                "pages": [
+                  "notes-for-pnt/important-knowledge/metasploit/metasploit-techniques"
+                ]
+              },
+              {
+                "group": "Shells & Payloads",
+                "pages": [
+                  "notes-for-pnt/important-knowledge/shells-and-payloads/shells-and-payloads"
+                ]
+              },
+              {
+                "group": "Cracking Passwords",
+                "pages": [
+                  {
+                    "group": "Extracting passwords from windwos",
+                    "pages": [
+                      "notes-for-pnt/important-knowledge/attacking-passwords/extracting-passwords-from-windows/authentication-process",
+                      "notes-for-pnt/important-knowledge/attacking-passwords/extracting-passwords-from-windows/attacking-sam-system-security",
+                      "notes-for-pnt/important-knowledge/attacking-passwords/extracting-passwords-from-windows/attacking-lsass",
+                      "notes-for-pnt/important-knowledge/attacking-passwords/extracting-passwords-from-windows/attacking-windows-credential-manager",
+                      "notes-for-pnt/important-knowledge/attacking-passwords/extracting-passwords-from-windows/attacking-ntds",
+                      "notes-for-pnt/important-knowledge/attacking-passwords/extracting-passwords-from-windows/credentials-hunting"
+                    ]
+                  },
+                  "notes-for-pnt/important-knowledge/attacking-passwords/knowledge-about-cracking-passwords",
+                  "notes-for-pnt/important-knowledge/attacking-passwords/hashcat",
+                  "notes-for-pnt/important-knowledge/attacking-passwords/john-the-ripper-jt-r",
+                  "notes-for-pnt/important-knowledge/attacking-passwords/network-services-password-attack"
+                ]
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "group": "My_projects",
+        "pages": [
+          "my-projects/nmap-automated-script",
+          "my-projects/penetration-testing-navigator"
+        ]
+      },
+      {
+        "group": "Research",
+        "pages": [
+          "research/qubes-os",
+          "research/wifi-pineapple-cloner"
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
+    ]
   },
   "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:support@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://app.mintlify.com"
-    }
+    "light": "/images/chess-knight-svgrepo-com.svg",
+    "dark": "/images/chess-knight-svgrepo-com.svg",
+    "href": "https://www.0101isnothacking.nl/"
   },
   "contextual": {
     "options": [
@@ -65,9 +151,16 @@
   },
   "footer": {
     "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
+      "github": "https://github.com/0101isnothacking",
+      "linkedin": "https://www.linkedin.com/in/omar-al-haffar-8b78733b6"
     }
-  }
+  },
+  "description": "0101isnothacking is Omar Al Haffar’s personal cybersecurity knowledge base and professional portfolio. It brings together hands-on penetration testing notes, lab write-ups, and quick references on topics like network discovery and Windows and Linux file transfers. The site also showcases personal security projects, research, and Omar’s progress toward the Hack The Box Certified Penetration Testing Specialist (CPTS) certification.",
+  "redirects": [
+    {
+      "source": "/docs",
+      "destination": "/",
+      "permanent": true
+    }
+  ]
 }

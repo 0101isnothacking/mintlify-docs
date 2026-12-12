@@ -1,0 +1,67 @@
+---
+title: "MySQL"
+sidebarTitle: "MySQL"
+description: "MySQL fundamentals for port 3306: client commands, key configuration settings, and hardening."
+---
+
+MySQL is an open-source relational database that uses Structured Query Language (SQL). It listens on TCP port 3306 by default, and clients and servers speak a binary protocol that can be wrapped in TLS.
+
+## Connecting with the client
+
+```bash
+mysql -u <user> -p -h <host>
+```
+
+When you provide a password on the command line with `-p<password>` there must be no space after `-p`, but this stores the password in your shell history. Omitting the value makes the client prompt for it instead, which is safer.
+
+## Common SQL statements
+
+| Command | Description |
+| --- | --- |
+| `show databases;` | Show all databases. |
+| `use <database>;` | Select one of the existing databases. |
+| `show tables;` | Show all available tables in the selected database. |
+| `show columns from <table>;` | Show all columns in the selected table. |
+| `select * from <table>;` | Show everything in the desired table. |
+| `select * from <table> where <column> = "<string>";` | Search for the needed string in the desired table. |
+| `select column1, column2 from <table>;` | Show only selected columns. |
+
+## Security-relevant settings
+
+These options appear in `my.cnf` (or `my.ini` on Windows). Each one affects who can reach the server or what it may do on the filesystem.
+
+| Setting | Description | Recommendation |
+| --- | --- | --- |
+| `user` | Sets which user the MySQL service will run as. | Use a dedicated unprivileged account, never root. |
+| `password` | Sets the password for the MySQL user, often found in client sections of config files. | Avoid storing passwords in plain-text config files; restrict file permissions if unavoidable. |
+| `admin_address` | The IP address on which to listen for TCP/IP connections on the administrative network interface. | Bind to a loopback or management-only address. |
+| `debug` | Indicates the current debugging settings. | Leave disabled in production. |
+| `sql_warnings` | Controls whether single-row INSERT statements produce an information string if warnings occur. | Understand its effect on error output before enabling. |
+| `secure_file_priv` | Limits the effect of data import and export operations. | Set it to a dedicated directory, or to `NULL` to disable import and export. |
+
+## Hardening checklist
+
+- Run `mysql_secure_installation` after installing to set a root password, remove anonymous users, remove the test database, and disallow remote root login.
+- Bind to the interfaces you need with `bind-address`, and block port 3306 at the firewall from untrusted networks.
+- Require TLS for remote connections (`require_secure_transport=ON`). If a client rejects the certificate, check that the hostname matches and that the client trusts the issuing CA. Fix the certificate chain rather than disabling verification.
+- Create a separate account per application and grant only the privileges it needs:
+
+  ```sql
+  CREATE USER 'app'@'10.0.0.%' IDENTIFIED BY '<strong-password>';
+  GRANT SELECT, INSERT, UPDATE ON appdb.* TO 'app'@'10.0.0.%';
+  ```
+
+- Review the account list periodically:
+
+  ```sql
+  SELECT user, host FROM mysql.user;
+  ```
+
+- Disable `local_infile` unless it is required.
+- Apply account lockout or password-validation components, and enable the general or audit log as your policy requires.
+- Keep MySQL patched.
+
+## Related pages
+
+- [MSSQL](/notes-for-pnt/information-gathering/active/mssql)
+- [Oracle TNS](/notes-for-pnt/information-gathering/active/oracle-tns)

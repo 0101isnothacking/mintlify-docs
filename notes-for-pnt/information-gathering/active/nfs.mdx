@@ -1,0 +1,75 @@
+---
+title: "NFS"
+sidebarTitle: "NFS"
+description: "How the Network File System works, which ports it uses, and how to configure exports so shares are not over-exposed."
+---
+
+NFS (Network File System) lets a server publish directories that remote clients mount as if they were local disks. It is common on Unix and Linux estates for home directories, shared build artifacts, and backups. This page describes how the protocol is structured and which export settings matter when you review or harden a server.
+
+## Ports and components
+
+| Port | Component | Role |
+| --- | --- | --- |
+| 111 (TCP/UDP) | `rpcbind` (portmapper) | Tells clients which port each RPC service, such as `mountd` or `nfsd`, is listening on. Used mainly by NFSv3. |
+| 2049 (TCP/UDP) | `nfsd` | The NFS service itself. NFSv4 needs only this port. |
+
+NFSv3 also relies on helper daemons (`mountd`, `lockd`, `statd`) that may register on dynamic ports. NFSv4 consolidates these into a single port, which makes firewall rules much simpler.
+
+## How access is decided
+
+The server's `/etc/exports` file defines which directories are shared, which clients may use them, and with what options. By default, classic NFS trusts the client to report the user ID (UID) and group ID (GID) of whoever is accessing a file. The server maps those numbers to its own users, so the numeric IDs must mean the same thing on both sides. Unless you use NFSv4 with Kerberos, the server does not independently authenticate the *person*, only the *host* in the export rule.
+
+This is why host restrictions and squashing options carry most of the security weight.
+
+## Export options that deserve attention
+
+| Option | What it does | Defensive guidance |
+| --- | --- | --- |
+| `rw` | Allows clients to read and write. | Use `ro` unless a client genuinely needs to write. |
+| `insecure` | Accepts requests from source ports above 1024. | Leave the default `secure` unless a specific client requires otherwise. |
+| `nohide` | Exports a file system mounted below an exported directory through its own entry. | Use deliberately. It can widen what a client sees beyond what you intended. |
+| `no_root_squash` | Keeps requests from the client's `root` as UID/GID 0 on the server. | Keep the default `root_squash`, which maps remote root to an unprivileged user. |
+| `all_squash` | Maps every remote user to the anonymous user. | Useful for public read-only data. |
+| `sync` | Commits writes to disk before replying. | Preferred for data integrity. |
+
+## Example of a restrictive export
+
+```text
+# /etc/exports
+/srv/projects   10.20.30.0/24(ro,sync,root_squash,subtree_check)
+/srv/backups    backup01.example.com(rw,sync,root_squash)
+```
+
+Each line names a specific network or host rather than `*`, uses `root_squash`, and grants write access only where it is needed.
+
+## Hardening checklist
+
+- **Restrict by client.** Export only to named hosts or narrow subnets, never to a wildcard.
+- **Prefer NFSv4 with Kerberos.** Using `sec=krb5p` provides user authentication, integrity, and encryption. Plain `sec=sys` relies on client-supplied UIDs.
+- **Filter at the network layer.** Allow ports 111 and 2049 only from the clients that need them, and keep NFS off internet-facing interfaces.
+- **Keep root squashing on.** Treat `no_root_squash` as an exception that needs written justification.
+- **Mount safely on clients.** Use `nosuid` and `nodev`, and `noexec` where the share holds only data.
+- **Review exports regularly.** Compare the active export list with the intended one and remove entries for retired hosts.
+- **Keep sensitive files out of shares.** SSH keys, configuration files holding secrets, and backups should not live on broadly exported paths.
+
+## Interpreting what you find during an authorized review
+
+When you inventory an NFS server with permission, the useful questions are:
+
+1. Which exports exist, and are they limited to the expected clients?
+2. Are any exports writable, or marked `no_root_squash`?
+3. Does the NFS version in use support Kerberos, and is it enabled?
+4. Do UID/GID values on files match the accounts that should own them?
+
+Findings that answer "yes, broadly reachable" or "writable by any client" are high priority to fix. For how open ports are discovered and read, see [Port scanning with Nmap](/notes-for-pnt/information-gathering/active/port-scanning-using-nmap).
+
+## Related pages
+
+<Columns cols={2}>
+  <Card title="SMB" href="/notes-for-pnt/information-gathering/active/smb">
+    Windows and Samba file sharing, the other common network file protocol.
+  </Card>
+  <Card title="SSH" href="/notes-for-pnt/information-gathering/active/ssh">
+    Encrypted remote access that often sits alongside NFS on Linux hosts.
+  </Card>
+</Columns>

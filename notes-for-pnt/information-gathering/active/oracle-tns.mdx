@@ -1,0 +1,78 @@
+---
+title: "Oracle TNS"
+sidebarTitle: "Oracle TNS"
+description: "What the Oracle Transparent Network Substrate listener does on port 1521, and how to secure the listener and database access."
+---
+
+Oracle Transparent Network Substrate (TNS) is the networking layer Oracle Database uses for client connections. A process called the **listener** accepts connections on TCP port 1521 by default and hands them to the right database service. This page explains the key concepts and the defensive settings that reduce exposure.
+
+## Key concepts
+
+| Term | Meaning |
+| --- | --- |
+| Listener | The process that receives client connection requests on port 1521 and routes them to a database instance. |
+| SID | System Identifier. The name of a specific database instance. |
+| Service name | A logical name clients use to reach a database. Modern deployments prefer service names over SIDs. |
+| `listener.ora` | Server-side listener configuration: addresses, services, and listener-level security settings. |
+| `tnsnames.ora` | Client-side file that maps friendly names to host, port, and service. |
+| `sqlnet.ora` | Network configuration for both clients and servers, including encryption and access control. |
+
+To connect, a client needs an address, a service name or SID, and valid credentials. A listener that is reachable from untrusted networks therefore reveals that a database exists, and its version information may be visible in listener responses.
+
+## Defensive configuration
+
+### Restrict who can reach the listener
+
+Valid node checking in `sqlnet.ora` makes the listener accept connections only from approved hosts:
+
+```text
+# sqlnet.ora
+tcp.validnode_checking = yes
+tcp.invited_nodes = (10.20.30.15, 10.20.30.16, appserver01.example.com)
+```
+
+Combine this with firewall rules so that port 1521 is reachable only from application servers and administrative hosts.
+
+### Protect listener administration
+
+- Keep listener administration restricted to local OS authentication. In recent releases this is the default, and `ADMIN_RESTRICTIONS_LISTENER = ON` in `listener.ora` blocks runtime changes through the network.
+- Avoid dynamic registration from untrusted hosts, and review which services the listener exposes.
+- Apply Oracle Critical Patch Updates on a regular schedule, since listener and database vulnerabilities are fixed there.
+
+### Encrypt traffic
+
+Use native network encryption or TCPS (TLS) so that credentials and query data do not cross the network in clear text. Set the encryption and integrity parameters in `sqlnet.ora` on both client and server, and require them rather than merely accept them.
+
+### Reduce account risk
+
+- Lock and expire default and sample accounts that are not in use.
+- Enforce a password profile with complexity, expiry, and failed-login lockout.
+- Grant users the minimum roles and privileges they need. Review `SYSDBA` and `SYSOPER` membership closely.
+- Enable unified auditing for logons, failed logons, and privilege use.
+
+## What to monitor
+
+- Repeated failed logons or listener errors from a single source.
+- Connections from hosts that are not in the invited-nodes list.
+- Changes to `listener.ora`, `sqlnet.ora`, or the set of privileged accounts.
+
+The listener log records connection attempts, and the database audit trail records authentication outcomes. Forward both to central logging.
+
+## Reviewing exposure
+
+When inventorying a network with authorization, the finding to note is whether port 1521 answers from segments that should not reach it, and whether the version information returned is current. See [Port scanning with Nmap](/notes-for-pnt/information-gathering/active/port-scanning-using-nmap) for how to interpret port states and service detection results.
+
+<Note>
+  Only assess databases you own or have written permission to test. Authentication attempts against a production database can lock accounts and affect applications.
+</Note>
+
+## Related pages
+
+<Columns cols={2}>
+  <Card title="MSSQL" href="/notes-for-pnt/information-gathering/active/mssql">
+    Another database service commonly found in enterprise networks.
+  </Card>
+  <Card title="MySQL" href="/notes-for-pnt/information-gathering/active/mysql">
+    Notes on the MySQL protocol and its configuration.
+  </Card>
+</Columns>

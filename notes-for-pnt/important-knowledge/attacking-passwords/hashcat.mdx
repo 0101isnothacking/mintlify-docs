@@ -1,0 +1,48 @@
+---
+title: "Hashcat: a defender's overview"
+sidebarTitle: "Hashcat"
+description: "What Hashcat is, why password-hash strength matters, and how to design storage and monitoring so recovered-hash risk stays low."
+---
+
+Hashcat is a widely known, GPU-accelerated password recovery tool. Security teams use it in authorized password-quality audits, and attackers use it after a password-hash store has been stolen. This page covers the defensive side only: how to reason about the risk it represents and how to reduce it. It contains no tool invocations or attack steps.
+
+## Why defenders should care
+
+A tool like Hashcat only becomes relevant **after** a hash database has leaked or been copied. The practical risk therefore depends on two things you control:
+
+1. How hard it is for anyone to obtain your hashes in the first place.
+2. How expensive each guess is if they do.
+
+## How hash choice changes the risk
+
+Not all hash algorithms are equal. Fast, general-purpose hashes were designed for speed, which is exactly the wrong property for password storage.
+
+| Storage method | Salted | Deliberately slow | Defensive assessment |
+| --- | --- | --- | --- |
+| Plain MD5, SHA-1, SHA-256 | No | No | Unsuitable for passwords |
+| NTLM (NT hash) | No | No | Legacy; limit exposure and reduce reliance |
+| PBKDF2 with a high iteration count | Yes | Yes | Acceptable, tune iterations to current guidance |
+| bcrypt | Yes | Yes | Good, but has a 72-byte input limit |
+| scrypt | Yes | Yes (memory-hard) | Good |
+| Argon2id | Yes | Yes (memory-hard) | Recommended for new systems |
+
+A **salt** is a unique random value stored alongside each hash. It prevents one guess from being reused against every account and defeats precomputed tables. A **work factor** (iterations, memory cost) makes each guess more expensive.
+
+## Defensive controls
+
+- **Use a modern password hashing function** (Argon2id, bcrypt, scrypt, or PBKDF2) with per-user salts, and review the work factor as hardware improves.
+- **Protect the hash store.** Treat the database, backups, and replicas as secrets. Encrypt backups and restrict who can read them.
+- **Enforce length over complexity.** Follow NIST SP 800-63B: accept long passphrases, block known-breached and common passwords, and avoid forced periodic rotation without evidence of compromise.
+- **Require multi-factor authentication** so that a recovered password alone is not enough to sign in.
+- **Rotate after exposure.** If a hash store may have leaked, force resets and invalidate sessions and tokens.
+- **Reduce legacy hashes.** Inventory systems that still store LM or NTLM-only credentials and plan their retirement.
+
+## Authorized password audits
+
+Organizations sometimes verify password quality themselves. If you run such a program, do it under written authorization, on a defined data set, in an isolated environment, and handle results as sensitive data. Report aggregate findings, such as the share of accounts using breached passwords, rather than distributing individual recovered passwords.
+
+## Related pages
+
+- [John the Ripper (JtR)](/notes-for-pnt/important-knowledge/attacking-passwords/john-the-ripper-jt-r)
+- [Knowledge about cracking passwords](/notes-for-pnt/important-knowledge/attacking-passwords/knowledge-about-cracking-passwords)
+- [Network services password attack](/notes-for-pnt/important-knowledge/attacking-passwords/network-services-password-attack)

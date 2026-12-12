@@ -1,0 +1,45 @@
+---
+title: "Attacking sam, system, security: protecting the local registry hives"
+sidebarTitle: "Attacking sam, system, security"
+description: "What the SAM, SYSTEM, and SECURITY registry hives hold and how to limit and detect exposure of local credential data."
+---
+
+Windows keeps local security data in three registry hives, stored under `%SystemRoot%\System32\config`. Together they can expose local account credential material and cached secrets if copied by someone with sufficient access. This page explains what each one is and how to defend them. It contains no copying or extraction steps.
+
+## What each hive contains
+
+| Hive | Purpose | Why it is sensitive |
+| --- | --- | --- |
+| **SAM** | Security Account Manager database of local accounts | Holds password hashes for local users |
+| **SYSTEM** | System configuration | Contains the boot key used to protect the other hives |
+| **SECURITY** | Local security policy | Contains LSA secrets, such as service account passwords and cached domain logon verifiers |
+
+The files are locked while Windows is running, but offline access (for example, from a stolen disk or a backup) or administrative access can still expose them.
+
+## Preventive controls
+
+- **Unique local administrator passwords** through Windows LAPS, so a hash from one machine is useless on others.
+- **Disable or rename unused local accounts**, and restrict local logon rights, including over the network.
+- **Full-disk encryption** such as BitLocker with a TPM and PIN for laptops and servers at physical risk.
+- **Limit cached domain logons** on machines that are always connected, balancing against offline sign-in needs.
+- **Restrict who can back up files and restore them**: the Backup Operators group and `SeBackupPrivilege` effectively grant read access to protected files.
+- **Protect backups and images** of endpoints with the same rigor as the endpoints.
+- **Remove local administrator rights** from ordinary users, and use endpoint protection with tamper protection.
+- **Use strong, long passwords** for local accounts, because their hashes are unsalted.
+
+## Detection ideas
+
+- Process creation logging (4688 with command lines, or Sysmon Event ID 1) for utilities that export registry hives or create shadow copies, run by non-administrators or at unusual times.
+- Registry auditing on the `HKLM\SAM`, `HKLM\SECURITY` and `HKLM\SYSTEM` keys, producing events such as 4656 and 4663.
+- Alerts when new volume shadow copies are created outside maintenance windows.
+- Unexpected access to endpoint backup repositories.
+- EDR detections for credential access techniques.
+
+## Response
+
+When exposure of these hives is suspected on a machine, treat all local account passwords and any cached or service credentials on it as compromised: reset them, rotate service account secrets, and check whether the same passwords were used elsewhere.
+
+## Related pages
+
+- [Attacking LSASS](/notes-for-pnt/important-knowledge/attacking-passwords/extracting-passwords-from-windows/attacking-lsass)
+- [Authentication process](/notes-for-pnt/important-knowledge/attacking-passwords/extracting-passwords-from-windows/authentication-process)

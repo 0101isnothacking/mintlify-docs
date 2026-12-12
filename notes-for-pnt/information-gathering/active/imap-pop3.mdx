@@ -1,0 +1,82 @@
+---
+title: "IMAP/POP3"
+sidebarTitle: "IMAP/POP3"
+description: "IMAP (143/993) and POP3 (110/995) fundamentals: protocol commands and Dovecot logging settings to review."
+---
+
+IMAP (Internet Message Access Protocol) runs on ports 143 and 993. POP3 (Post Office Protocol) runs on ports 110 and 995. Both let mail clients retrieve messages from a server. The ports 993 and 995 carry the same protocols wrapped in TLS.
+
+| Protocol | Plain port | TLS port | Behavior |
+| --- | --- | --- | --- |
+| IMAP | 143 | 993 | Messages stay on the server, organized in mailboxes, and can be synchronized across devices. |
+| POP3 | 110 | 995 | Messages are typically downloaded to one client and then removed from the server. |
+
+Use the TLS ports, or require STARTTLS on the plain ports, so that credentials and mail are never sent in clear text.
+
+## Testing your own mail server
+
+To diagnose a TLS configuration on a server you administer, an OpenSSL client session shows the certificate and lets you type protocol commands by hand:
+
+```bash
+openssl s_client -connect <mail-server>:imaps
+openssl s_client -connect <mail-server>:pop3s
+```
+
+<Note>
+  In IMAP, each command must be prefixed with a tag, such as a number, that the server echoes back in its response, for example `1 LOGIN username password` followed by `2 LIST "" *`.
+</Note>
+
+## IMAP commands
+
+| Command | Description |
+| --- | --- |
+| `1 LOGIN username password` | User's login. |
+| `1 LIST "" *` | Lists all directories. |
+| `1 CREATE "INBOX"` | Creates a mailbox with a specified name. |
+| `1 DELETE "INBOX"` | Deletes a mailbox. |
+| `1 RENAME "ToRead" "Important"` | Renames a mailbox. |
+| `1 LSUB "" *` | Returns a subset of names from the set of names that the user has declared as being active or subscribed. |
+| `1 SELECT INBOX` | Selects a mailbox so that messages in the mailbox can be accessed. |
+| `1 UNSELECT` | Leave the selected mailbox without removing messages marked for deletion. |
+| `1 FETCH <ID> all` | Retrieves data associated with a message in the mailbox. |
+| `1 CLOSE` | Removes all messages with the Deleted flag set. |
+| `1 LOGOUT` | Closes the connection with the IMAP server. |
+
+## POP3 commands
+
+| Command | Description |
+| --- | --- |
+| `USER username` | Identifies the user. |
+| `PASS password` | Authentication of the user using its password. |
+| `STAT` | Requests the number of saved emails from the server. |
+| `LIST` | Requests from the server the number and size of all emails. |
+| `RETR id` | Requests the server to deliver the requested email by ID. |
+| `DELE id` | Requests the server to delete the requested email by ID. |
+| `CAPA` | Requests the server to display the server capabilities. |
+| `RSET` | Requests the server to reset the transmitted information. |
+| `QUIT` | Closes the connection with the POP3 server. |
+
+## Dovecot logging settings to review
+
+The following Dovecot options are useful for troubleshooting but are risky to leave enabled. With verbose authentication logging, anyone who can read the logs may see earlier authentication attempts and, depending on the configuration, submitted passwords or other details about users.
+
+| Setting | Description |
+| --- | --- |
+| `auth_debug` | Enables all authentication debug logging. |
+| `auth_debug_passwords` | Adjusts log verbosity so that submitted passwords and the scheme get logged. |
+| `auth_verbose` | Logs unsuccessful authentication attempts and their reasons. |
+| `auth_verbose_passwords` | Passwords used for authentication are logged and can also be truncated. |
+| `auth_anonymous_username` | Specifies the username used when logging in with the ANONYMOUS SASL mechanism. |
+
+## Hardening checklist
+
+- Disable `auth_debug`, `auth_debug_passwords`, and `auth_verbose_passwords` outside short, controlled troubleshooting windows.
+- Restrict log file permissions and rotate logs.
+- Disable plain-text authentication on unencrypted connections (`disable_plaintext_auth = yes`).
+- Disable the ANONYMOUS SASL mechanism unless it is required.
+- Apply account lockout or rate limiting, and consider multi-factor authentication for webmail.
+- Keep a valid TLS certificate on the server and close ports 110 and 143 if they are not needed.
+
+## Related pages
+
+- [SMTP](/notes-for-pnt/information-gathering/active/smtp)

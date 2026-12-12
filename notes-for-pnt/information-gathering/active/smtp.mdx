@@ -1,0 +1,91 @@
+---
+title: "SMTP"
+sidebarTitle: "SMTP"
+description: "How the Simple Mail Transfer Protocol works on ports 25, 465, and 587, its command set, and how to configure a mail server securely."
+---
+
+SMTP (Simple Mail Transfer Protocol) is the protocol that moves email between mail clients and servers, and between servers. A mail server that is misconfigured can be abused to relay spam, leak information about valid accounts, or send messages that impersonate your domain, so its configuration affects both security and reputation.
+
+## Ports
+
+| Port | Purpose |
+| --- | --- |
+| 25 | Server-to-server delivery (MTA to MTA). Often blocked outbound for ordinary clients. |
+| 587 | Message submission from authenticated users. Normally upgraded with STARTTLS. |
+| 465 | Submission over implicit TLS. |
+
+## A basic SMTP conversation
+
+SMTP is a text protocol made of commands and numeric replies. A client opens a session, names the sender and recipient, and then transfers the message.
+
+| Command | Description |
+| --- | --- |
+| `HELO` / `EHLO` | The client introduces itself by host name and starts the session. `EHLO` asks the server to list its extensions. |
+| `MAIL FROM` | The client names the email sender. |
+| `RCPT TO` | The client names the email recipient. |
+| `DATA` | The client begins transmission of the message body. |
+| `RSET` | The client aborts the current transaction but keeps the connection. |
+| `VRFY` | The client asks whether a mailbox is available for message transfer. |
+| `EXPN` | The client asks the server to expand a mailing list. |
+| `NOOP` | The client asks for a reply, which keeps the connection from timing out. |
+| `QUIT` | The client ends the session. |
+
+Reply codes follow a pattern: `2xx` means success, `4xx` is a temporary failure, and `5xx` is a permanent failure. A server that answers `VRFY` or `RCPT TO` differently for existing and nonexistent mailboxes discloses which accounts are valid, which is why many sites turn those features off.
+
+## Risky configuration
+
+| Condition | Why it is a problem |
+| --- | --- |
+| Open relay | The server forwards mail from anyone to anyone, so spammers use it and your IP addresses end up on blocklists. |
+| Overly broad trusted networks (for example, a `mynetworks` value that covers more than your own address space) | Any host in the trusted range may send mail without authentication. |
+| `VRFY` and `EXPN` enabled | They confirm valid mailboxes and list membership to unauthenticated parties. |
+| Different replies for valid and invalid recipients at the connection stage | Reveals which addresses exist. |
+| No TLS | Messages and credentials cross the network in clear text. |
+| Verbose banners | Disclose the software and version. |
+
+## Hardening a Postfix server
+
+```text
+# /etc/postfix/main.cf
+mynetworks = 127.0.0.0/8, [::1]/128
+disable_vrfy_command = yes
+smtpd_banner = $myhostname ESMTP
+
+smtpd_relay_restrictions =
+    permit_mynetworks,
+    permit_sasl_authenticated,
+    defer_unauth_destination
+
+smtpd_tls_security_level = may
+smtpd_tls_auth_only = yes
+smtpd_sasl_auth_enable = yes
+```
+
+This keeps trusted networks tight, disables `VRFY`, and permits relaying only for trusted clients and authenticated users. It also allows authentication only over TLS and trims the banner. For submission on port 587, require TLS with `smtpd_tls_security_level = encrypt` in the matching `master.cf` service.
+
+## Protecting your domain from spoofing
+
+Configure DNS records so that receivers can validate mail claiming to come from you:
+
+- **SPF** lists the servers allowed to send for your domain.
+- **DKIM** signs outbound messages so receivers can verify they were not altered.
+- **DMARC** tells receivers what to do when SPF or DKIM fails, and sends you reports.
+
+## Monitoring
+
+Watch queue sizes, rejected-relay messages, authentication failures, and the volume of mail per account. A sudden rise in outbound mail from one account often means that credentials were compromised.
+
+## Reviewing exposure
+
+During an authorized review, record which mail ports are reachable, whether TLS is offered, whether the server relays only for permitted senders, and whether it reveals mailbox validity through `VRFY`, `EXPN`, or inconsistent recipient replies. See [Port scanning with Nmap](/notes-for-pnt/information-gathering/active/port-scanning-using-nmap) for interpreting port results, and [IMAP and POP3](/notes-for-pnt/information-gathering/active/imap-pop3) for the mailbox-retrieval side of email.
+
+## Related pages
+
+<Columns cols={2}>
+  <Card title="IMAP and POP3" href="/notes-for-pnt/information-gathering/active/imap-pop3">
+    Protocols clients use to retrieve mail from a server.
+  </Card>
+  <Card title="DNS" href="/notes-for-pnt/information-gathering/active/dns">
+    Where MX, SPF, DKIM, and DMARC records live.
+  </Card>
+</Columns>

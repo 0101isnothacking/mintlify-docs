@@ -1,0 +1,90 @@
+---
+title: "SMB"
+sidebarTitle: "SMB"
+description: "How the Server Message Block protocol works on ports 139 and 445, which Samba settings are risky, and how to harden SMB."
+---
+
+SMB (Server Message Block) is the file, printer, and named-pipe sharing protocol used by Windows and implemented on Linux and Unix by Samba. Modern SMB runs directly over TCP port 445. Older NetBIOS-based access uses TCP 139, together with UDP 137 and 138 for name and datagram services. SMB is central to Active Directory networks, which makes its configuration an important part of any security review.
+
+## Protocol versions
+
+| Version | Notes |
+| --- | --- |
+| SMB 1.0 (CIFS) | Obsolete and insecure. It lacks modern integrity protections and was involved in widespread worm outbreaks. Disable it. |
+| SMB 2.x | Major redesign with fewer round trips and signing based on HMAC-SHA256. |
+| SMB 3.x | Adds end-to-end encryption, stronger signing (AES-CMAC and AES-GMAC), and secure dialect negotiation. |
+
+## What SMB exposes
+
+- **Shares.** Named directories, plus administrative shares such as `C$`, `ADMIN$`, and `IPC$`.
+- **Named pipes** over `IPC$`, which carry RPC services used by Windows management functions.
+- **Authentication.** NTLM or Kerberos, depending on the client and environment.
+
+Whether anonymous or guest users can list shares or query account information depends entirely on the server's configuration.
+
+## Samba settings that matter
+
+In Samba, `smb.conf` controls shares and global behavior. These share-level settings are the ones to review:
+
+| Setting | What it controls | Safer approach |
+| --- | --- | --- |
+| `browseable = yes` | Whether the share appears in listings. | Set `no` for shares that need not be advertised. Hiding is a convenience, not access control. |
+| `read only = no` / `writable = yes` | Whether users can create and modify files. | Leave shares read-only unless writing is required, and use `write list` to name who may write. |
+| `guest ok = yes` | Whether connections need no password. | Use `no` except for deliberately public shares. |
+| `enable privileges = yes` | Whether privileges assigned to a SID are honored. | Enable only when you rely on Windows-style privilege assignment. |
+| `create mask = 0777` | Permissions for new files. | Use restrictive values such as `0660`. |
+| `directory mask = 0777` | Permissions for new directories. | Use restrictive values such as `0770`. |
+
+## Example of a hardened Samba configuration
+
+```ini
+[global]
+   server min protocol = SMB2
+   server signing = mandatory
+   smb encrypt = required
+   restrict anonymous = 2
+   map to guest = Never
+   hosts allow = 10.20.30.0/24
+   hosts deny = ALL
+
+[finance]
+   path = /srv/finance
+   browseable = no
+   read only = yes
+   write list = @finance-editors
+   valid users = @finance
+   create mask = 0660
+   directory mask = 0770
+```
+
+The `[global]` block sets a minimum protocol of SMB2, requires signing and encryption, and denies anonymous mapping. The share limits access to a named group and uses restrictive file permissions.
+
+## Hardening Windows servers
+
+- Turn off the SMB 1.0 feature and audit for clients that still depend on it.
+- Require SMB signing on domain controllers and, where possible, on all servers and clients.
+- Enable SMB encryption for sensitive shares.
+- Set policy to disallow anonymous enumeration of accounts and shares ("Network access: Do not allow anonymous enumeration of SAM accounts and shares").
+- Block inbound 445 and 139 at the network edge and between segments that have no need to talk.
+- Review share and NTFS permissions together. The effective access is the more restrictive of the two.
+- Remove `Everyone` and unauthenticated groups from shares.
+- Disable NTLM where Kerberos can be used, or at least restrict and audit its use.
+
+## Monitoring
+
+Log and review share-access events (such as 5140 and 5145), failed authentications (4625), and SMB sessions from unusual hosts. Spikes in access to many shares from one account suggest misuse or compromised credentials.
+
+## Reviewing exposure
+
+For an authorized assessment, the questions to answer are which hosts expose 139 or 445, which SMB dialects they accept, whether signing is required, and whether any share allows guest access. Report each answer per host, not just per network. See [Port scanning with Nmap](/notes-for-pnt/information-gathering/active/port-scanning-using-nmap) for interpreting the port-level results.
+
+## Related pages
+
+<Columns cols={2}>
+  <Card title="NFS" href="/notes-for-pnt/information-gathering/active/nfs">
+    The Unix counterpart for network file sharing.
+  </Card>
+  <Card title="LDAP" href="/notes-for-pnt/information-gathering/active/ldap">
+    Directory service that SMB-based environments depend on.
+  </Card>
+</Columns>

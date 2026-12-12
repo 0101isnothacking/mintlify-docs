@@ -1,0 +1,74 @@
+---
+title: "Windows file transfer"
+sidebarTitle: "Commands"
+description: "Benign, authenticated ways to move files to and from Windows systems you administer, with integrity checks and logging notes."
+icon:
+  name: "windows"
+  style: "regular"
+  library: "fontawesome"
+---
+
+Administrators move scripts, installers, logs, and backups to and from Windows machines every day. This page covers authenticated methods for systems you own or are authorized to administer, plus integrity verification and what to log.
+
+<Warning>
+  Use these methods only on systems you own or have explicit authorization to administer. Follow your organization's data-handling policy.
+</Warning>
+
+## SMB shares
+
+Windows file sharing over SMB uses your authenticated identity and the share and NTFS permissions that apply to it. Prefer SMB with signing and encryption enabled on current Windows versions.
+
+```powershell
+# Copy a file to a file server share
+Copy-Item -Path 'C:\Reports\summary.csv' -Destination '\\fileserver\reports\summary.csv'
+
+# Copy a file from a share
+Copy-Item -Path '\\fileserver\installers\agent.msi' -Destination 'C:\Temp\agent.msi'
+```
+
+## PowerShell remoting
+
+When PowerShell remoting (WinRM) is enabled for administration, copy files through an authenticated session.
+
+```powershell
+$session = New-PSSession -ComputerName server01
+Copy-Item -Path 'C:\Temp\config.json' -Destination 'C:\App\config.json' -ToSession $session
+Copy-Item -Path 'C:\App\logs\app.log' -Destination 'C:\Temp\' -FromSession $session
+Remove-PSSession $session
+```
+
+## Downloading from an internal HTTPS source
+
+Fetch packages from your trusted internal repository over HTTPS, and save them to disk so they can be verified before use.
+
+```powershell
+Invoke-WebRequest -Uri 'https://artifacts.example.com/releases/agent-2.1.msi' -OutFile 'C:\Temp\agent-2.1.msi'
+```
+
+Do not turn off certificate checks, and do not run content directly from a download. Verify first, then install through your normal change process.
+
+## Verify integrity
+
+Compare the SHA-256 hash with the value the publisher provides, or between the source and the destination.
+
+```powershell
+Get-FileHash -Path 'C:\Temp\agent-2.1.msi' -Algorithm SHA256
+```
+
+```sh
+# On a Linux host, the equivalent check
+sha256sum agent-2.1.msi
+```
+
+Use SHA-256 or stronger. MD5 can catch accidental corruption but should not be relied on where tampering matters. For signed installers, also check the signature with `Get-AuthenticodeSignature`.
+
+## Good practice
+
+- Use accounts with least privilege, and avoid saving administrative credentials in Credential Manager or scripts.
+- Use secured shares with specific permissions rather than broad "Everyone" access.
+- Remove temporary copies of sensitive files when the task is complete.
+- Prefer managed software distribution tools for fleet-wide deployment.
+
+## What defenders should log
+
+Enable file share auditing for sensitive shares (events 5140 and 5145), keep PowerShell script block and remoting logs, and watch for unusual volumes or unfamiliar destinations. See [Linux file transfer](/notes-for-pnt/important-knowledge/file-transfer/linux/commands) for the Linux equivalents.

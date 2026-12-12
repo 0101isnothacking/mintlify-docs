@@ -1,0 +1,44 @@
+---
+title: "IPMI"
+sidebarTitle: "IPMI"
+description: "IPMI fundamentals for UDP port 623: what the service does, its known authentication weaknesses, and how to secure it."
+---
+
+IPMI (Intelligent Platform Management Interface) is a standard for out-of-band server management. It runs on UDP port 623 and is implemented by a Baseboard Management Controller (BMC), a small embedded computer on the server's motherboard. Because the BMC operates independently of the main operating system, administrators can use it to power a machine on or off, read hardware sensors, view logs, and open a remote console, even before the system boots.
+
+Vendors brand their BMCs differently, for example iDRAC (Dell), iLO (HPE), and IMM (Lenovo), but they commonly expose IPMI as well as a web interface.
+
+## Why IPMI deserves attention
+
+- The BMC has deep control over the hardware, so access to it is close to physical access.
+- IPMI 2.0 authentication is designed so that the server returns salted password-hash material to a client during the login handshake, before the client has proven that it knows the password. This is a protocol-level weakness rather than a bug in one product, and it means weak passwords on a reachable BMC can be recovered offline.
+- BMCs frequently ship with default or shared administrator credentials and are often left unpatched.
+
+## Hardening checklist
+
+- **Isolate the management network.** Place BMC interfaces on a dedicated VLAN that is not reachable from user or internet-facing networks, and block UDP 623 at the firewall.
+- **Change default credentials** on every BMC and use long, unique passwords per device.
+- **Disable IPMI over LAN** if it is not needed, and prefer the vendor's web or Redfish interface with TLS and multi-factor authentication where available.
+- **Disable unused accounts**, including anonymous and null-user entries, and give each administrator a named account.
+- **Disable cipher suite 0**, which allows authentication to be bypassed, and prefer the strongest cipher suites your hardware supports.
+- **Update firmware** regularly, since BMC vulnerabilities are published frequently.
+- **Log and monitor** BMC logins and configuration changes and forward them to your central logging system.
+
+## Verifying your own configuration
+
+Use the vendor's management tool or the `ipmitool` utility from a trusted management host to review the user list and LAN settings of BMCs you administer:
+
+```bash
+# Read the local controller's firmware revision and supported IPMI version
+ipmitool mc info
+
+# List BMC user accounts on the local system
+ipmitool user list
+
+# Show the LAN configuration of channel 1
+ipmitool lan print 1
+```
+
+## Related pages
+
+- [SNMP](/notes-for-pnt/information-gathering/active/snmp)

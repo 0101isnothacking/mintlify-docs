@@ -1,0 +1,81 @@
+---
+title: "Website technology"
+sidebarTitle: "Website technology"
+description: "Review what a public website reveals about its technology stack using public lookup services, and decide what to harden or retire."
+---
+
+A website tells visitors more about its stack than most owners intend: framework names in page source, server banners in response headers, analytics and CDN tags, and old pages preserved in public archives. This page covers how to review that information for a site you own or are authorized to assess, using public services and normal browsing, and how to act on it.
+
+<Warning>
+  Limit this to sites you own or are authorized to assess. Don't use the information here to probe, test, or interact with third-party systems.
+</Warning>
+
+## Public lookup services
+
+<CardGroup cols={2}>
+  <Card title="BuiltWith" icon="globe" href="https://builtwith.com/">
+    Lists frameworks, analytics, hosting, and CMS that a site has been observed using.
+  </Card>
+
+  <Card title="Wappalyzer" icon="globe" href="https://www.wappalyzer.com/">
+    Identifies web technologies from the browser or its API.
+  </Card>
+
+  <Card title="Wayback Machine" icon="clock-rotate-left" href="https://web.archive.org/">
+    Browse historical snapshots of the site to find old pages that are still reachable.
+  </Card>
+</CardGroup>
+
+These services work from data they have already collected, so looking up your own domain doesn't send requests to your servers. The result is a rough picture of what an outside observer can learn at no cost.
+
+## Review your own response headers
+
+You can view the headers your site returns with one ordinary request. Browser developer tools (Network tab) show the same thing. Run this only against a site you own:
+
+```sh
+curl -I https://www.example.com
+```
+
+Read the output for the following:
+
+| Header | What to check |
+| --- | --- |
+| `Server`, `X-Powered-By` | Do they disclose exact product and version numbers? Remove or genericize them where practical. |
+| `Strict-Transport-Security` | Is HTTPS enforced for returning visitors? |
+| `Content-Security-Policy` | Is there a policy that limits where scripts and other content can load from? |
+| `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` | Are they set to restrictive values? |
+| `Set-Cookie` | Do session cookies carry `Secure`, `HttpOnly`, and `SameSite` attributes? |
+
+Mozilla's [HTTP Observatory](https://developer.mozilla.org/en-US/observatory) and similar scanners grade these headers for your own site.
+
+## Review published guidance files
+
+Two plain-text files shape what the public sees about a site:
+
+- `/robots.txt` asks crawlers to skip certain paths. It is public and is not an access control, so make sure it doesn't list sensitive paths that would otherwise go unnoticed.
+- `/.well-known/security.txt` tells researchers how to report a vulnerability to you. Publishing one with a monitored contact is good practice.
+
+## Interpret the findings
+
+<Steps>
+  <Step title="Build a technology inventory">
+    List each framework, CMS, library, analytics tag, and hosting provider the services report, and map each to an owner. Surprises, such as an analytics tag nobody remembers adding, are findings.
+  </Step>
+  <Step title="Check versions and support status">
+    For every component, confirm it is still supported and patched. Visible version numbers on outdated software are the most important thing to fix, and the cure is to update, not to hide the banner.
+  </Step>
+  <Step title="Look for leftovers in the archive">
+    Compare Wayback Machine snapshots against your current site. Old admin pages, test directories, or file downloads that still respond should be removed or protected.
+  </Step>
+  <Step title="Reduce what the site discloses">
+    Suppress verbose server banners and framework error pages, serve a custom 404 page, and remove unused scripts and third-party tags.
+  </Step>
+</Steps>
+
+<Note>
+  Hiding a banner doesn't make vulnerable software safe. Treat reduced disclosure as a small extra layer on top of patching, authentication, and monitoring.
+</Note>
+
+## Document the result
+
+For each public site, record the technologies observed, the source of each observation, the support status, and the action taken. Keep this beside your subdomain inventory from [Subdomain hunting](/notes-for-pnt/information-gathering/passive/subdomain-hunting) and the search results from [Google dorking](/notes-for-pnt/information-gathering/passive/google-dorking), so the external footprint is reviewed as a whole.
