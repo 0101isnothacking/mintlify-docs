@@ -115,18 +115,7 @@
                   "important-notes-for-pnt/important-knowledge/knowledge-about-cracking-passwords",
                   "important-notes-for-pnt/important-knowledge/john-the-ripper-jt-r",
                   "important-notes-for-pnt/important-knowledge/hashcat",
-                  "important-notes-for-pnt/important-knowledge/network-services-password-attack",
-                  {
-                    "group": "Cracking Passwords",
-                    "pages": [
-                      {
-                        "group": "Extracting Password From Linux",
-                        "pages": [
-                          "important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-password-from-linux/authentication-process"
-                        ]
-                      }
-                    ]
-                  }
+                  "important-notes-for-pnt/important-knowledge/network-services-password-attack"
                 ]
               }
             ]
