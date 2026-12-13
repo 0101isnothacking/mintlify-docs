@@ -108,7 +108,9 @@
                   },
                   {
                     "group": "Extracting password from Linux",
-                    "pages": []
+                    "pages": [
+                      "linux-authentication-process"
+                    ]
                   },
                   "important-notes-for-pnt/important-knowledge/knowledge-about-cracking-passwords",
                   "important-notes-for-pnt/important-knowledge/john-the-ripper-jt-r",
