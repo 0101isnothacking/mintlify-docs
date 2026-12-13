@@ -64,38 +64,6 @@
             "group": "Important knowledge",
             "pages": [
               {
-                "group": "Metasploit",
-                "pages": [
-                  "important-notes-for-pnt/important-knowledge/metasploit/metasploit-techniques"
-                ]
-              },
-              {
-                "group": "Shells & Payloads",
-                "pages": [
-                  "important-notes-for-pnt/important-knowledge/shells-and-payloads/shells-and-payloads"
-                ]
-              },
-              {
-                "group": "Cracking Passwords",
-                "pages": [
-                  "important-notes-for-pnt/important-knowledge/network-services-password-attack",
-                  "important-notes-for-pnt/important-knowledge/hashcat",
-                  "important-notes-for-pnt/important-knowledge/john-the-ripper-jt-r",
-                  "important-notes-for-pnt/important-knowledge/knowledge-about-cracking-passwords",
-                  {
-                    "group": "Extracting Passwords From Windows",
-                    "pages": [
-                      "important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windows/attacking-sam-system-security",
-                      "important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windows/attacking-windows-credential-manager",
-                      "important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windows/authentication-process",
-                      "important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windows/credentials-hunting",
-                      "important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windows/attacking-lsass",
-                      "important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windows/attacking-ntds"
-                    ]
-                  }
-                ]
-              },
-              {
                 "group": "File Transfer",
                 "pages": [
                   {
@@ -110,6 +78,42 @@
                       "important-notes-for-pnt/important-knowledge/file-transfer/linux/commands"
                     ]
                   }
+                ]
+              },
+              {
+                "group": "Metasploit",
+                "pages": [
+                  "important-notes-for-pnt/important-knowledge/metasploit/metasploit-techniques"
+                ]
+              },
+              {
+                "group": "Shells & Payloads",
+                "pages": [
+                  "important-notes-for-pnt/important-knowledge/shells-and-payloads/shells-and-payloads"
+                ]
+              },
+              {
+                "group": "Cracking Passwords",
+                "pages": [
+                  {
+                    "group": "Extracting Passwords From Windows",
+                    "pages": [
+                      "important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windows/authentication-process",
+                      "important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windows/attacking-sam-system-security",
+                      "important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windows/attacking-lsass",
+                      "important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windows/attacking-windows-credential-manager",
+                      "important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windows/attacking-ntds",
+                      "important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windows/credentials-hunting"
+                    ]
+                  },
+                  {
+                    "group": "Extracting password from Linux",
+                    "pages": []
+                  },
+                  "important-notes-for-pnt/important-knowledge/knowledge-about-cracking-passwords",
+                  "important-notes-for-pnt/important-knowledge/john-the-ripper-jt-r",
+                  "important-notes-for-pnt/important-knowledge/hashcat",
+                  "important-notes-for-pnt/important-knowledge/network-services-password-attack"
                 ]
               }
             ]
