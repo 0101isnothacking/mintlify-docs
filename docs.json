@@ -109,7 +109,7 @@
                   {
                     "group": "Extracting password from Linux",
                     "pages": [
-                      "important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-password-from-linux/authentication-process",
+                      "linux-authentication-process",
                       "cracking-linux-password-files",
                       "credentials-hunting-linux"
                     ]
@@ -208,11 +208,6 @@
     {
       "source": "/important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windwos/attacking-ntds",
       "destination": "/important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-passwords-from-windows/attacking-ntds",
-      "permanent": true
-    },
-    {
-      "source": "/linux-authentication-process",
-      "destination": "/important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-password-from-linux/authentication-process",
       "permanent": true
     }
   ]
