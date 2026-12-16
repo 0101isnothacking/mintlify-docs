@@ -110,7 +110,8 @@
                     "group": "Extracting password from Linux",
                     "pages": [
                       "important-notes-for-pnt/important-knowledge/cracking-passwords/extracting-password-from-linux/authentication-process",
-                      "cracking-linux-password-files"
+                      "cracking-linux-password-files",
+                      "credentials-hunting-linux"
                     ]
                   },
                   "important-notes-for-pnt/important-knowledge/knowledge-about-cracking-passwords",
