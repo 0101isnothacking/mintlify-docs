@@ -112,7 +112,8 @@
                       "linux-authentication-process",
                       "cracking-linux-password-files",
                       "credentials-hunting-linux",
-                      "network-files-credentials"
+                      "network-files-credentials",
+                      "credentials-hunting-in-shares"
                     ]
                   },
                   "important-notes-for-pnt/important-knowledge/knowledge-about-cracking-passwords",
