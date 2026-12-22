@@ -1,0 +1,175 @@
+---
+title: "Generating wordlists"
+description: "A simple guide to finding the hash type and building the right wordlist before you crack a password."
+---
+
+## Overview
+
+Before you crack a password or a hash, two steps matter the most:
+
+<Steps>
+  <Step title="Find the hash type">
+    You cannot crack a hash until you know what kind it is. There are many hash types, and each one is cracked in a different way.
+  </Step>
+  <Step title="Pick or build the right wordlist">
+    A hash is useless to you if the password is not in your wordlist. So choose a good wordlist, or make your own.
+  </Step>
+</Steps>
+
+<Tip>
+  The goal is simple: know the hash type, then feed the cracker the right list of guesses.
+</Tip>
+
+## Step 1: Find the hash type
+
+### Online tools
+
+These websites take a hash and tell you what type it might be.
+
+<CardGroup cols={2}>
+  <Card title="dCode Hash Identifier" icon="magnifying-glass" href="https://www.dcode.fr/hash-identifier">
+    [https://www.dcode.fr/hash-identifier](https://www.dcode.fr/hash-identifier)
+  </Card>
+
+  <Card title="Hashes.com" icon="magnifying-glass" href="https://hashes.com/en/decrypt/hash">
+    [https://hashes.com/en/decrypt/hash](https://hashes.com/en/decrypt/hash)
+  </Card>
+
+  <Card title="Hashcat example hashes" icon="book" href="https://hashcat.net/wiki/doku.php?id=example_hashes">
+    [https://hashcat.net/wiki/doku.php?id=example_hashes](https://hashcat.net/wiki/doku.php?id=example_hashes)
+  </Card>
+
+  <Card title="TunnelsUp Hash Analyzer" icon="magnifying-glass" href="https://www.tunnelsup.com/hash-analyzer/">
+    [https://www.tunnelsup.com/hash-analyzer/](https://www.tunnelsup.com/hash-analyzer/)
+  </Card>
+</CardGroup>
+
+### Terminal tools
+
+You can also find the hash type from the command line.
+
+| Tool | What it is good for |
+| --- | --- |
+| **HAITI** | The best choice. It knows many types and gives you both the Hashcat (HC) number and the John the Ripper (JTR) format. |
+| **hashid** | Quick and simple. Can show the HC and JTR format. |
+| **hash-identifier** | A basic, easy backup tool. |
+
+**Commands**
+
+<CodeGroup>
+
+```bash HAITI
+haiti 'hash'            # Identify the hash
+haiti -e 'hash'         # Show extended hashes that use a salt
+haiti --version         # Check the Haiti version
+```
+
+```bash hashid
+hashid 'hash'           # Identify the hash
+hashid -j -m 'hash'     # Show the JTR and HC format
+```
+
+```bash hash-identifier
+hash-identifier 'hash'  # Identify the hash
+```
+
+</CodeGroup>
+
+After you know the hash type, move on to the wordlist.
+
+## Step 2: Choose or build a wordlist
+
+There are many kinds of wordlists. The one you pick depends on your attack and your situation.
+
+### OSINT wordlist
+
+If you have gathered a lot of information about your target (and you have a hash or a login service to attack), you can build a wordlist from that information. These tools help.
+
+#### cupp (Common User Passwords Profiler)
+
+A well known tool that builds a wordlist from details you know about a person.
+
+```bash
+python3 cupp.py -i   # Build a wordlist by answering questions about the target
+python3 cupp.py -l   # Download ready-made wordlists
+python3 cupp.py -a   # Download common admin username lists
+```
+
+<Tip>
+  You can change the rules in the `cupp.cfg` file. The setting is called **leet** in CUPP.
+</Tip>
+
+#### cewl
+
+Builds a wordlist from the words found on a website.
+
+```bash
+cewl https://www.example.com/ -w wordlists.txt          # Default scan, save to a file
+cewl https://www.example.com/ -m 7                       # Set the minimum word length
+cewl https://www.example.com/ -n -e                      # Also look for emails
+cewl https://www.example.com/ -d 3                       # Set how deep it crawls
+cewl -d 2 -m 5 -w wordlists1.txt https://www.example.com/ # Example of a full scan
+```
+
+### namebuster
+
+Sometimes you know a person's name and their password, but not their username in Active Directory (AD). Every company writes usernames in its own way: some use `firstname.lastname`, others use just the first letter and the last name, and so on. **namebuster** builds a list of all the likely username formats.
+
+```bash
+namebuster "John Broccoli, Diana Mango"   # Make usernames from one or more names
+namebuster https://example.com/            # Make usernames from the words on a website
+```
+
+## Download ready-made wordlists
+
+You do not always need to build a list. Many strong, leaked wordlists are free to download.
+
+<CardGroup cols={2}>
+  <Card title="weakpass" icon="download" href="https://weakpass.com/">
+    [https://weakpass.com/](https://weakpass.com/)
+  </Card>
+
+  <Card title="SecLists" icon="github" href="https://github.com/danielmiessler/SecLists">
+  </Card>
+</CardGroup>
+
+```bash
+# Download a wordlist with wordlistctl
+sudo /venv/bin/python3 wordlistctl.py search rockyou -f 0 -d -b .
+
+python3 cupp.py -l   # cupp can also download wordlists
+```
+
+## Rainbow table websites
+
+These sites keep huge lists of already-cracked hashes. Paste a hash and they may give you the password right away.
+
+<CardGroup cols={2}>
+  <Card title="CrackStation" icon="table" href="https://crackstation.net/">
+    [https://crackstation.net/](https://crackstation.net/)
+  </Card>
+
+  <Card title="Hashes.com" icon="table" href="https://hashes.com/en/decrypt/hash">
+    [https://hashes.com/en/decrypt/hash](https://hashes.com/en/decrypt/hash)
+  </Card>
+
+  <Card title="cmd5" icon="table" href="https://www.cmd5.org/">
+    [https://www.cmd5.org/](https://www.cmd5.org/)
+  </Card>
+
+  <Card title="binsec tools" icon="table" href="https://binsec.tools/lookup/hash/">
+    [https://binsec.tools/lookup/hash/](https://binsec.tools/lookup/hash/)
+  </Card>
+</CardGroup>
+
+## Add rules to a wordlist
+
+Rules change the words in your list (for example, adding numbers or swapping letters) to make more guesses.
+
+[https://github.com/sc0tfree/mentalist](https://github.com/sc0tfree/mentalist)
+
+<Tip>
+  Download the **Mentalist** tool from GitHub, load your wordlist, and add your own custom rules.
+</Tip>
+
+![Image](/images/image-29.png "Image")

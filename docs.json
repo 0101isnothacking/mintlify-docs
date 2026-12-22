@@ -119,7 +119,8 @@
                   "important-notes-for-pnt/important-knowledge/knowledge-about-cracking-passwords",
                   "important-notes-for-pnt/important-knowledge/john-the-ripper-jt-r",
                   "important-notes-for-pnt/important-knowledge/hashcat",
-                  "important-notes-for-pnt/important-knowledge/network-services-password-attack"
+                  "important-notes-for-pnt/important-knowledge/network-services-password-attack",
+                  "generating-wordlists"
                 ]
               }
             ]
