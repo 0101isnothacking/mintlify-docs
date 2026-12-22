@@ -120,6 +120,21 @@ namebuster "John Broccoli, Diana Mango"   # Make usernames from one or more name
 namebuster https://example.com/            # Make usernames from the words on a website
 ```
 
+### crunch
+
+Builds a wordlist of every possible mix of letters, numbers, or symbols you choose. Use it when you know the password pattern (for example, the length or which characters it uses).
+
+```bash
+crunch 6 8 -o wordlist.txt                       # All words from 6 to 8 characters long
+crunch 4 4 abc123 -o wordlist.txt                # All 4-character words made from a, b, c, 1, 2, 3
+crunch 8 8 -t pass%%%% -o wordlist.txt           # Words that start with "pass" and end in 4 numbers
+crunch 5 5 -f /usr/share/crunch/charset.lst lalpha -o wordlist.txt  # Use a built-in character set
+```
+
+<Tip>
+  Placeholders in `-t`: `@` = letters, `,` = uppercase letters, `%` = numbers, `^` = symbols. Crunch files can get very large, so set a sensible length.
+</Tip>
+
 ## Download ready-made wordlists
 
 You do not always need to build a list. Many strong, leaked wordlists are free to download.
